@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { NotionPage, UserRole } from '../../types/board';
 import { canEditContent } from '../../lib/auth';
-import { TipTapEditor } from './TipTapEditor';
+import { TipTapEditor, EditorSaveStatus } from './TipTapEditor';
 import { DocTypographyPopover } from './DocTypographyPopover';
 import { DocOutlineSidebar, TocHeadingItem } from './DocOutlineSidebar';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -18,7 +18,8 @@ import {
   Trash,
   Lock,
   Clock,
-  ListBullets
+  ListBullets,
+  DownloadSimple
 } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui';
@@ -85,6 +86,8 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
   const [showOutline, setShowOutline] = useState(true);
   const [activeHeadingIdx, setActiveHeadingIdx] = useState<number | null>(null);
   const [docEpoch, setDocEpoch] = useState(0);
+  const [saveStatus, setSaveStatus] = useState<EditorSaveStatus>('idle');
+  const exportMdRef = useRef<(() => void) | null>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const editorWrapperRef = useRef<HTMLDivElement>(null);
 
@@ -286,6 +289,17 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
             </div>
 
             <div className="relative flex items-center gap-1.5">
+              {saveStatus !== 'idle' && (
+                <span
+                  className={cn(
+                    'mr-1 text-[11px] font-medium',
+                    saveStatus === 'saving' ? 'text-muted animate-pulse' : 'text-status-done'
+                  )}
+                >
+                  {saveStatus === 'saving' ? 'Menyimpan...' : '✓ Tersimpan'}
+                </span>
+              )}
+
               {!coverImage && canEdit && (
                 <Button
                   type="button"
@@ -297,6 +311,17 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
                   Pilih Cover
                 </Button>
               )}
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => exportMdRef.current?.()}
+                leftIcon={<DownloadSimple className="h-3.5 w-3.5" />}
+                title="Export ke Markdown (.md)"
+              >
+                <span className="hidden sm:inline">Export .md</span>
+              </Button>
 
               <DocTypographyPopover />
 
@@ -402,6 +427,11 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
               key={`${page.id}-${docEpoch}`}
               content={page.contentHtml}
               editable={canEdit}
+              variant="notion"
+              onSaveStatusChange={setSaveStatus}
+              onRegisterExport={(fn) => {
+                exportMdRef.current = fn;
+              }}
               onChange={(html, json) => {
                 syncChanges({ contentHtml: html, contentJson: json });
               }}

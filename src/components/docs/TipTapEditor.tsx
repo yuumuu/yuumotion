@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
@@ -6,6 +6,9 @@ import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import Image from '@tiptap/extension-image';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
+import DragHandle from '@tiptap/extension-drag-handle-react';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import {
   TextB as Bold,
   TextItalic as Italic,
@@ -18,23 +21,34 @@ import {
   ArrowCounterClockwise as Undo,
   ArrowClockwise as Redo,
   DownloadSimple,
-  Table as TableIcon
+  Table as TableIcon,
+  Plus,
+  DotsSixVertical
 } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
 import { createSlashCommands, SlashCategory, SlashCommandItem } from './docSlashCommands';
 import { DocSlashMenu } from './DocSlashMenu';
 import { DocBubbleToolbar } from './DocBubbleToolbar';
+import { DocBlockMenu } from './DocBlockMenu';
+
+export type EditorSaveStatus = 'idle' | 'saving' | 'saved';
 
 interface TipTapEditorProps {
   content: string;
   onChange: (html: string, json: Record<string, unknown>) => void;
   editable?: boolean;
+  variant?: 'notion' | 'compact';
+  onSaveStatusChange?: (status: EditorSaveStatus) => void;
+  onRegisterExport?: (exportFn: () => void) => void;
 }
 
 export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   content,
   onChange,
-  editable = true
+  editable = true,
+  variant = 'compact',
+  onSaveStatusChange,
+  onRegisterExport
 }) => {
   const [showSlashMenu, setShowSlashMenu] = useState(false);
   const [slashQuery, setSlashQuery] = useState('');
@@ -42,9 +56,21 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const [bubblePosition, setBubblePosition] = useState<{ top: number; left: number } | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [saveStatus, setSaveStatus] = useState<EditorSaveStatus>('idle');
+  const [hoveredNode, setHoveredNode] = useState<ProseMirrorNode | null>(null);
+  const [hoveredPos, setHoveredPos] = useState<number | null>(null);
+  const [blockMenuPos, setBlockMenuPos] = useState<{ top: number; left: number } | null>(null);
+
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const updateSaveStatus = useCallback(
+    (next: EditorSaveStatus) => {
+      setSaveStatus(next);
+      onSaveStatusChange?.(next);
+    },
+    [onSaveStatusChange]
+  );
 
   const editor = useEditor({
     editable,
@@ -64,7 +90,10 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       Table.configure({ resizable: true }),
       TableRow,
       TableHeader,
-      TableCell
+      TableCell,
+      Details.configure({ persist: true }),
+      DetailsSummary,
+      DetailsContent
     ],
     content: content || '<p></p>',
     onSelectionUpdate: ({ editor: currentEditor }) => {
@@ -87,9 +116,9 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       setTimeout(() => setBubblePosition(null), 150);
     },
     onUpdate: ({ editor: currentEditor }) => {
-      setSaveStatus('saving');
+      updateSaveStatus('saving');
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => setSaveStatus('saved'), 1500);
+      saveTimerRef.current = setTimeout(() => updateSaveStatus('saved'), 1200);
       onChange(currentEditor.getHTML(), currentEditor.getJSON() as Record<string, unknown>);
 
       const { from } = currentEditor.state.selection;
@@ -126,6 +155,48 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor]);
+
+  const handleExportMarkdown = useCallback(() => {
+    if (!editor) return;
+    const div = document.createElement('div');
+    div.innerHTML = editor.getHTML();
+
+    const convert = (el: Element): string => {
+      const tag = el.tagName?.toLowerCase();
+      const inner = Array.from(el.childNodes)
+        .map((n) => (n.nodeType === Node.TEXT_NODE ? n.textContent || '' : convert(n as Element)))
+        .join('');
+
+      if (tag === 'h1') return `# ${inner}\n\n`;
+      if (tag === 'h2') return `## ${inner}\n\n`;
+      if (tag === 'h3') return `### ${inner}\n\n`;
+      if (tag === 'p') return `${inner}\n\n`;
+      if (tag === 'strong' || tag === 'b') return `**${inner}**`;
+      if (tag === 'em' || tag === 'i') return `*${inner}*`;
+      if (tag === 's') return `~~${inner}~~`;
+      if (tag === 'code') return `\`${inner}\``;
+      if (tag === 'pre') return `\`\`\`\n${inner}\n\`\`\`\n\n`;
+      if (tag === 'blockquote') return `> ${inner}\n\n`;
+      if (tag === 'li') return `- ${inner}\n`;
+      if (tag === 'ul' || tag === 'ol') return `${inner}\n`;
+      if (tag === 'br') return '\n';
+      if (tag === 'hr') return '---\n\n';
+      return inner;
+    };
+
+    const md = convert(div).replace(/\n{3,}/g, '\n\n').trim();
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dokumen.md';
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [editor]);
+
+  useEffect(() => {
+    onRegisterExport?.(handleExportMarkdown);
+  }, [onRegisterExport, handleExportMarkdown]);
 
   const allCommands = useMemo(
     () =>
@@ -190,43 +261,13 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     e.target.value = '';
   };
 
-  const handleExportMarkdown = () => {
-    if (!editor) return;
-    const div = document.createElement('div');
-    div.innerHTML = editor.getHTML();
-
-    const convert = (el: Element): string => {
-      const tag = el.tagName?.toLowerCase();
-      const inner = Array.from(el.childNodes)
-        .map((n) => (n.nodeType === Node.TEXT_NODE ? n.textContent || '' : convert(n as Element)))
-        .join('');
-
-      if (tag === 'h1') return `# ${inner}\n\n`;
-      if (tag === 'h2') return `## ${inner}\n\n`;
-      if (tag === 'h3') return `### ${inner}\n\n`;
-      if (tag === 'p') return `${inner}\n\n`;
-      if (tag === 'strong' || tag === 'b') return `**${inner}**`;
-      if (tag === 'em' || tag === 'i') return `*${inner}*`;
-      if (tag === 's') return `~~${inner}~~`;
-      if (tag === 'code') return `\`${inner}\``;
-      if (tag === 'pre') return `\`\`\`\n${inner}\n\`\`\`\n\n`;
-      if (tag === 'blockquote') return `> ${inner}\n\n`;
-      if (tag === 'li') return `- ${inner}\n`;
-      if (tag === 'ul' || tag === 'ol') return `${inner}\n`;
-      if (tag === 'br') return '\n';
-      if (tag === 'hr') return '---\n\n';
-      return inner;
-    };
-
-    const md = convert(div).replace(/\n{3,}/g, '\n\n').trim();
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'dokumen.md';
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleAddBlockBelow = () => {
+    if (!editor || hoveredPos === null || !hoveredNode) return;
+    const insertAt = hoveredPos + hoveredNode.nodeSize;
+    editor.chain().focus().insertContentAt(insertAt, '<p>/</p>').setTextSelection(insertAt + 2).run();
   };
+
+  const isNotion = variant === 'notion';
 
   return (
     <div onKeyDown={handleKeyDown} className="relative w-full select-text">
@@ -238,7 +279,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
         className="hidden"
       />
 
-      {editable && editor && (
+      {!isNotion && editable && editor && (
         <div className="mb-3 flex flex-wrap items-center gap-0.5 rounded-xl border border-border bg-bar p-1 shadow-2xs">
           {([1, 2, 3] as const).map((level) => (
             <button
@@ -350,31 +391,6 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
           >
             <TableIcon className="h-3.5 w-3.5" />
           </button>
-          {editor.isActive('table') && (
-            <div className="flex items-center gap-0.5 rounded-lg border border-border bg-surface px-1 py-0.5 text-[10px]">
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().addColumnAfter().run()}
-                className="px-1.5 py-0.5 rounded text-muted hover:text-text hover:bg-hover cursor-pointer"
-              >
-                +Kolom
-              </button>
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().addRowAfter().run()}
-                className="px-1.5 py-0.5 rounded text-muted hover:text-text hover:bg-hover cursor-pointer"
-              >
-                +Baris
-              </button>
-              <button
-                type="button"
-                onClick={() => editor.chain().focus().deleteTable().run()}
-                className="px-1.5 py-0.5 rounded text-danger hover:bg-danger/10 cursor-pointer"
-              >
-                Hapus
-              </button>
-            </div>
-          )}
           <button
             type="button"
             onClick={handleExportMarkdown}
@@ -396,15 +412,58 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
         </div>
       )}
 
+      {isNotion && editable && editor && (
+        <DragHandle
+          editor={editor}
+          computePositionConfig={{ placement: 'left-start', strategy: 'absolute' }}
+          onNodeChange={({ node, pos }) => {
+            setHoveredNode(node);
+            setHoveredPos(pos);
+          }}
+        >
+          <div className="flex items-center gap-0.5 pr-1.5 pt-0.5 select-none">
+            <button
+              type="button"
+              onClick={handleAddBlockBelow}
+              title="Tambah blok di bawah"
+              className="flex h-6 w-5 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-text cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setBlockMenuPos({ top: rect.bottom + 4, left: Math.max(12, rect.left) });
+              }}
+              title="Seret untuk pindah atau klik untuk menu blok"
+              className="flex h-6 w-5 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-text cursor-grab active:cursor-grabbing"
+            >
+              <DotsSixVertical className="h-4 w-4" weight="bold" />
+            </button>
+          </div>
+        </DragHandle>
+      )}
+
       <EditorContent
         editor={editor}
         className={cn(
-          'max-w-none focus:outline-none min-h-[240px]',
+          'max-w-none focus:outline-none min-h-[260px]',
+          isNotion && editable && 'pl-10 sm:pl-12',
           !editable && 'opacity-90 pointer-events-none'
         )}
       />
 
       <DocBubbleToolbar editor={editor} position={bubblePosition} />
+
+      <DocBlockMenu
+        editor={editor}
+        isOpen={Boolean(blockMenuPos)}
+        position={blockMenuPos || { top: 0, left: 0 }}
+        node={hoveredNode}
+        nodePos={hoveredPos}
+        onClose={() => setBlockMenuPos(null)}
+      />
 
       <DocSlashMenu
         isOpen={showSlashMenu && editable}

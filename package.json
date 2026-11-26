@@ -16,6 +16,8 @@
     "@hono/node-server": "^2.1.11",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.119.2",
+    "@tiptap/extension-details": "^3.35.0",
+    "@tiptap/extension-drag-handle-react": "^3.35.0",
     "@tiptap/extension-image": "^3.35.0",
     "@tiptap/extension-placeholder": "^3.35.0",
     "@tiptap/extension-table": "^3.35.0",

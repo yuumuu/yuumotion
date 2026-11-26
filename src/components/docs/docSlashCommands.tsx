@@ -18,7 +18,8 @@ import {
   Sigma,
   BookmarkSimple as Bookmark,
   ShareNetwork as Share2,
-  Table as TableIcon
+  Table as TableIcon,
+  CaretRight
 } from '@phosphor-icons/react';
 
 export type SlashCategory = 'Semua' | 'Dasar' | 'Struktur' | 'Developer' | 'Embed';
@@ -148,6 +149,19 @@ export function createSlashCommands(onPickImage: () => void): SlashCommandItem[]
       run: (ed) => {
         deleteSlashQuery(ed);
         ed?.chain().focus().setHorizontalRule().run();
+      }
+    },
+    {
+      id: 'toggle',
+      category: 'Struktur',
+      title: 'Toggle List (Lipat)',
+      description: 'Blok konten yang bisa dibuka dan ditutup seperti Notion',
+      shortcut: '>+',
+      keywords: 'toggle collapse details lipat',
+      icon: <CaretRight className="h-4 w-4" />,
+      run: (ed) => {
+        deleteSlashQuery(ed);
+        ed?.chain().focus().setDetails().run();
       }
     },
     {
