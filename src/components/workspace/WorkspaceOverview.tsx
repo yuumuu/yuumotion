@@ -167,8 +167,6 @@ export const WorkspaceOverview: React.FC<WorkspaceOverviewProps> = ({
                 <span>WORKSPACE</span>
                 <span>/</span>
                 <span className="uppercase">{currentUserRole}</span>
-                <span>/</span>
-                <span>{workspace.joinPolicy === 'open' ? 'Terbuka' : 'Undangan'}</span>
               </div>
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="text-xl sm:text-2xl shrink-0" aria-hidden="true">

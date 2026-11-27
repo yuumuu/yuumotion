@@ -23,9 +23,9 @@ const QUICK_DOC_TEMPLATES = [
     docTitle: 'Notulensi Rapat Tim',
     icon: <BookOpen className="h-4 w-4" />,
     docIcon: 'book',
-    cardClass: 'bg-amber-50/60 border-amber-300/70 dark:bg-amber-950/25 dark:border-amber-700/50',
-    iconSolidClass: 'bg-amber-500 text-white',
-    btnSolidClass: 'bg-amber-500 hover:bg-amber-600 text-white',
+    cardClass: 'bg-amber-500 border-amber-500 text-white',
+    iconSolidClass: 'bg-white/20 text-white',
+    btnSolidClass: 'bg-white text-amber-950 hover:bg-white/90 shadow-xs',
     contentHtml:
       '<h1>Agenda Rapat</h1><p>Ringkasan topik pembahasan tim.</p><h2>Poin Keputusan</h2><ul><li>Prioritas sprint minggu ini.</li></ul>'
   },
@@ -36,9 +36,9 @@ const QUICK_DOC_TEMPLATES = [
     docTitle: 'Product Requirement Document',
     icon: <Stack className="h-4 w-4" />,
     docIcon: 'layers',
-    cardClass: 'bg-violet-50/60 border-violet-300/70 dark:bg-violet-950/25 dark:border-violet-700/50',
-    iconSolidClass: 'bg-violet-600 text-white',
-    btnSolidClass: 'bg-violet-600 hover:bg-violet-700 text-white',
+    cardClass: 'bg-violet-600 border-violet-600 text-white',
+    iconSolidClass: 'bg-white/20 text-white',
+    btnSolidClass: 'bg-white text-violet-950 hover:bg-white/90 shadow-xs',
     contentHtml:
       '<h1>1. Latar Belakang</h1><p>Ringkasan masalah dan tujuan fitur.</p><h2>2. Sasaran Pengguna</h2><p>Pengguna utama dan skenario pemakaian.</p>'
   },
@@ -49,9 +49,9 @@ const QUICK_DOC_TEMPLATES = [
     docTitle: 'Sprint Planning Roadmap',
     icon: <Compass className="h-4 w-4" />,
     docIcon: 'compass',
-    cardClass: 'bg-sky-50/60 border-sky-300/70 dark:bg-sky-950/25 dark:border-sky-700/50',
-    iconSolidClass: 'bg-sky-600 text-white',
-    btnSolidClass: 'bg-sky-600 hover:bg-sky-700 text-white',
+    cardClass: 'bg-blue-600 border-blue-600 text-white',
+    iconSolidClass: 'bg-white/20 text-white',
+    btnSolidClass: 'bg-white text-blue-950 hover:bg-white/90 shadow-xs',
     contentHtml:
       '<h1>Sprint Goal</h1><p>Target utama yang ingin dicapai pada siklus ini.</p><ul><li>Deliverable utama</li></ul>'
   }
@@ -243,8 +243,8 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
                   <div className={cn('flex h-8 w-8 items-center justify-center rounded-xl shadow-2xs', tpl.iconSolidClass)}>
                     {tpl.icon}
                   </div>
-                  <div className="mt-2.5 font-display text-xs font-bold text-text">{tpl.title}</div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">{tpl.desc}</p>
+                  <div className="mt-2.5 font-display text-xs font-bold text-white">{tpl.title}</div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-white/85">{tpl.desc}</p>
                 </div>
                 <button
                   type="button"
