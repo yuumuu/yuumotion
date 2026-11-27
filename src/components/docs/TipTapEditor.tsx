@@ -271,21 +271,26 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDownCapture = (e: React.KeyboardEvent) => {
     if (!showSlashMenu) return;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      e.stopPropagation();
       setSelectedIndex((prev) => (prev + 1) % Math.max(1, filteredCommands.length));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      e.stopPropagation();
       setSelectedIndex((prev) => (prev - 1 + filteredCommands.length) % Math.max(1, filteredCommands.length));
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      e.stopPropagation();
       if (filteredCommands[selectedIndex]) {
         handleSelectCommand(filteredCommands[selectedIndex]);
       }
     } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
       setShowSlashMenu(false);
     }
   };
@@ -326,7 +331,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   const isNotion = variant === 'notion';
 
   return (
-    <div onKeyDown={handleKeyDown} className="relative w-full select-text">
+    <div onKeyDownCapture={handleKeyDownCapture} className="relative w-full select-text">
       <input
         ref={fileInputRef}
         type="file"
