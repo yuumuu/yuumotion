@@ -25,7 +25,7 @@ interface EntitySettingsModalProps {
   canDeleteBoard?: boolean;
 }
 
-const WORKSPACE_ICONS = ['ðŸš€', 'âœ¨', 'ðŸ“‹', 'ðŸ’¡', 'ðŸŽ¯', 'âš¡', 'ðŸŒ¿', 'ðŸŽ¨'];
+const WORKSPACE_ICONS = ['🚀', '✨', '📋', '💡', '🎯', '⚡', '🌿', '🎨'];
 
 export const EntitySettingsModal: React.FC<EntitySettingsModalProps> = ({
   isOpen,
@@ -46,7 +46,7 @@ export const EntitySettingsModal: React.FC<EntitySettingsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<EntitySettingsTab>('general');
   const [nameInput, setNameInput] = useState('');
-  const [iconInput, setIconInput] = useState(workspace.icon || 'ðŸš€');
+  const [iconInput, setIconInput] = useState(workspace.icon || '🚀');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [activities, setActivities] = useState<ActivityEvent[]>([]);
 
@@ -54,7 +54,7 @@ export const EntitySettingsModal: React.FC<EntitySettingsModalProps> = ({
     if (!isOpen) return;
     setActiveTab('general');
     setNameInput(entityType === 'board' ? board?.title || '' : workspace.name);
-    setIconInput(workspace.icon || 'ðŸš€');
+    setIconInput(workspace.icon || '🚀');
     setActivities(ActivityService.getByWorkspace(workspace.id, 30));
   }, [isOpen, entityType, board?.title, workspace.id, workspace.name, workspace.icon]);
 

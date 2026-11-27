@@ -12,7 +12,7 @@ import {
 import { Switch } from '../ui';
 import { cn } from '../../lib/cn';
 import { usePreferences } from '../../context/PreferencesContext';
-import { AppTheme, AppDensity, CardOpenMode, ProjectAccentTheme } from '../../types/preferences';
+import { AppTheme, AppDensity, CardOpenMode, ProjectAccentTheme, StartupView } from '../../types/preferences';
 
 const ACCENT_PRESETS: { id: ProjectAccentTheme; label: string; solid: string }[] = [
   { id: 'violet', label: 'Violet', solid: '#6D28D9' },
@@ -132,6 +132,33 @@ export const AppearanceSettingsTab: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <label className="text-xs font-semibold text-text">Halaman Awal Saat Buka Aplikasi</label>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              { id: 'workspace', label: 'Workspace Overview', desc: 'Tampilkan ringkasan workspace dulu' },
+              { id: 'last_page', label: 'Halaman Terakhir', desc: 'Lanjutkan papan atau dokumen terakhir' }
+            ] as { id: StartupView; label: string; desc: string }[]
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => updatePreferences({ startupView: opt.id })}
+              className={cn(
+                'flex flex-col items-start rounded-xl border p-2.5 text-left transition-colors cursor-pointer',
+                (preferences.startupView || 'workspace') === opt.id
+                  ? 'border-project-accent bg-project-soft text-project-solid'
+                  : 'border-border bg-bg text-text hover:bg-hover'
+              )}
+            >
+              <span className="text-xs font-semibold">{opt.label}</span>
+              <span className="text-[10px] text-muted mt-0.5">{opt.desc}</span>
+            </button>
+          ))}
         </div>
       </div>
 

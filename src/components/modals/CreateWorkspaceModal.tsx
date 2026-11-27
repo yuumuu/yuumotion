@@ -10,7 +10,7 @@ interface CreateWorkspaceModalProps {
   onCreate: (name: string, icon: string, template: WorkspaceTemplateType) => void;
 }
 
-const WORKSPACE_ICONS = ['ðŸš€', 'âœ¨', 'ðŸ“‹', 'ðŸ’¡', 'ðŸŽ¯', 'âš¡', 'ðŸŒ¿', 'ðŸŽ¨'];
+const WORKSPACE_ICONS = ['🚀', '✨', '📋', '💡', '🎯', '⚡', '🌿', '🎨'];
 
 export const WORKSPACE_TEMPLATES: {
   id: WorkspaceTemplateType;
@@ -52,7 +52,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   onCreate
 }) => {
   const [name, setName] = useState('');
-  const [icon, setIcon] = useState('ðŸš€');
+  const [icon, setIcon] = useState('🚀');
   const [template, setTemplate] = useState<WorkspaceTemplateType>('full');
 
   const handleSubmit = (e: React.FormEvent) => {

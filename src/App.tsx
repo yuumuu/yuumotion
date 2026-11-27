@@ -114,7 +114,7 @@ export const App: React.FC = () => {
     return workspaces?.find((w) => w.id === activeWorkspaceId) || workspaces?.[0] || {
       id: 'ws-default',
       name: 'Main Workspace',
-      icon: 'Ã°Å¸Å¡â‚¬',
+      icon: '🚀',
       ownerId: currentUser.id,
       currentRole: 'owner' as UserRole,
       members: [],
@@ -132,19 +132,39 @@ export const App: React.FC = () => {
   }, [activeWorkspace, currentUser]);
 
   const canEdit = canEditContent(currentUserRole);
+  const { preferences, updatePreferences } = usePreferences();
 
   const [activeTarget, setActiveTarget] = useState<{ type: 'workspace' | 'board' | 'page'; id: string }>(() => {
-    const boards = activeWorkspace?.boards || [];
-    if (boards.length > 0) {
-      return { type: 'board', id: boards[0].id };
+    if ((preferences.startupView || 'workspace') === 'last_page') {
+      try {
+        const raw = localStorage.getItem(`yuumotion_last_target_${currentUser.id}_${activeWorkspace.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { type: 'workspace' | 'board' | 'page'; id: string };
+          if (parsed.type === 'workspace') return { type: 'workspace', id: activeWorkspace.id };
+          if (parsed.type === 'board' && activeWorkspace.boards?.some((b) => b.id === parsed.id)) return parsed;
+          if (parsed.type === 'page' && activeWorkspace.pages?.some((p) => p.id === parsed.id)) return parsed;
+        }
+      } catch {
+        // Ignore storage read errors
+      }
     }
-    return { type: 'board', id: 'yuumotion-primary-board' };
+    return { type: 'workspace', id: activeWorkspace.id };
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        `yuumotion_last_target_${currentUser.id}_${activeWorkspace.id}`,
+        JSON.stringify(activeTarget)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [activeTarget, currentUser.id, activeWorkspace.id]);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [roomId] = useState('general');
   const [activeView, setActiveView] = useState<WorkspaceView>('board');
-  const { preferences, updatePreferences } = usePreferences();
   const isDark =
     preferences.theme === 'dark' ||
     (preferences.theme === 'system' &&

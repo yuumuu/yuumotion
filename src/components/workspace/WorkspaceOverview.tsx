@@ -278,39 +278,51 @@ export const WorkspaceOverview: React.FC<WorkspaceOverviewProps> = ({
       <div className="px-4 py-[var(--space-card-gap)] sm:px-6 grid grid-cols-1 gap-[var(--space-section-gap)] lg:grid-cols-[minmax(0,1fr)_310px] items-start">
         <div className="space-y-[var(--space-section-gap)] min-w-0">
           <div className="grid grid-cols-3 gap-[var(--space-card-gap)]">
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-[var(--space-card-p)]">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-hover text-muted">
+            <button
+              type="button"
+              onClick={() => setActiveTab('boards')}
+              className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/60 bg-gradient-to-b from-slate-50/90 to-surface dark:from-slate-900/40 dark:to-surface p-[var(--space-card-p)] text-left transition-[transform,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-card-sm active:scale-[0.98] cursor-pointer"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-500/15 text-slate-600 dark:text-slate-300">
                 <CircleDashed className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono text-[11px] text-muted truncate">
+                <div className="font-mono text-[11px] tabular-nums text-muted truncate">
                   {stats.todo}/{stats.total} tugas
                 </div>
                 <div className="truncate font-display text-xs font-bold text-text">Perlu Dikerjakan</div>
               </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-[var(--space-card-p)]">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-project-soft text-project-solid">
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('boards')}
+              className="flex items-center gap-3 rounded-2xl border border-sky-200/75 dark:border-sky-800/45 bg-gradient-to-b from-sky-50/90 to-surface dark:from-sky-950/35 dark:to-surface p-[var(--space-card-p)] text-left transition-[transform,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-card-sm active:scale-[0.98] cursor-pointer"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
                 <Clock className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono text-[11px] text-muted truncate">
+                <div className="font-mono text-[11px] tabular-nums text-muted truncate">
                   {stats.inProgress}/{stats.total} tugas
                 </div>
                 <div className="truncate font-display text-xs font-bold text-text">Sedang Berjalan</div>
               </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-[var(--space-card-p)]">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-status-done-bg text-status-done">
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('boards')}
+              className="flex items-center gap-3 rounded-2xl border border-emerald-200/75 dark:border-emerald-800/45 bg-gradient-to-b from-emerald-50/90 to-surface dark:from-emerald-950/35 dark:to-surface p-[var(--space-card-p)] text-left transition-[transform,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-card-sm active:scale-[0.98] cursor-pointer"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                 <CheckCircle className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono text-[11px] text-muted truncate">
+                <div className="font-mono text-[11px] tabular-nums text-muted truncate">
                   {stats.done}/{stats.total} tugas
                 </div>
                 <div className="truncate font-display text-xs font-bold text-text">Selesai</div>
               </div>
-            </div>
+            </button>
           </div>
 
           {showBoards && (

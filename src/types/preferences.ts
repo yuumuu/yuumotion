@@ -5,6 +5,7 @@ export type ProjectAccentTheme = 'violet' | 'cobalt' | 'coral' | 'emerald' | 'be
 export type DocFontFamily = 'sans' | 'serif' | 'mono';
 export type DocFontSize = 'sm' | 'md' | 'lg';
 export type DocPageWidth = 'standard' | 'wide';
+export type StartupView = 'workspace' | 'last_page';
 
 export interface UserPreferences {
   theme: AppTheme;
@@ -15,6 +16,7 @@ export interface UserPreferences {
   docFont: DocFontFamily;
   docFontSize: DocFontSize;
   docPageWidth: DocPageWidth;
+  startupView: StartupView;
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
@@ -26,4 +28,5 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   docFont: 'sans',
   docFontSize: 'md',
   docPageWidth: 'standard',
+  startupView: 'workspace',
 };
