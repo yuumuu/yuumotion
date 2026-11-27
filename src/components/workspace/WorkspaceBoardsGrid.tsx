@@ -10,6 +10,8 @@ import {
 } from '@phosphor-icons/react';
 import { Board } from '../../types/board';
 import { ContextMenu, ContextMenuItem } from '../ui/ContextMenu';
+import { getBoardPastelAccent } from '../../lib/pastelAccent';
+import { cn } from '../../lib/cn';
 
 interface WorkspaceBoardsGridProps {
   boards: Board[];
@@ -103,7 +105,7 @@ export const WorkspaceBoardsGrid: React.FC<WorkspaceBoardsGridProps> = ({
       </div>
 
       <div className="grid grid-cols-1 gap-[var(--space-card-gap)] sm:grid-cols-2 xl:grid-cols-3">
-        {boards.map((board) => {
+        {boards.map((board, idx) => {
           const cards = Object.values(board.cards || {});
           const doneIds = new Set(
             board.columns
@@ -115,6 +117,7 @@ export const WorkspaceBoardsGrid: React.FC<WorkspaceBoardsGridProps> = ({
           );
           const doneCount = cards.filter((c) => doneIds.has(c.columnId)).length;
           const pct = cards.length > 0 ? Math.round((doneCount / cards.length) * 100) : 0;
+          const accent = getBoardPastelAccent(board.title, pct, idx);
 
           return (
             <div
@@ -131,12 +134,15 @@ export const WorkspaceBoardsGrid: React.FC<WorkspaceBoardsGridProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && editingBoardId !== board.id) onSelectBoard(board.id);
               }}
-              className="group flex flex-col justify-between rounded-2xl border border-border bg-surface p-[var(--space-card-p)] text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-project-ring hover:bg-hover/30 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-project-accent cursor-pointer h-full"
+              className={cn(
+                'group flex flex-col justify-between rounded-2xl border p-[var(--space-card-p)] text-left transition-[transform,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-card-sm active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-project-accent cursor-pointer h-full',
+                accent.container
+              )}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-project-soft text-project-solid">
+                    <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', accent.iconBg)}>
                       <Kanban className="h-4 w-4" />
                     </div>
                     {editingBoardId === board.id ? (
@@ -172,7 +178,7 @@ export const WorkspaceBoardsGrid: React.FC<WorkspaceBoardsGridProps> = ({
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/60">
                     <div
-                      className="h-full rounded-full bg-project-solid transition-[width] duration-200"
+                      className={cn('h-full rounded-full transition-[width] duration-200', accent.bar)}
                       style={{ width: `${pct}%` }}
                     />
                   </div>

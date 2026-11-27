@@ -12,6 +12,8 @@ import {
 } from '@phosphor-icons/react';
 import { NotionPage } from '../../types/board';
 import { ContextMenu, ContextMenuItem } from '../ui/ContextMenu';
+import { getDocPastelAccent } from '../../lib/pastelAccent';
+import { cn } from '../../lib/cn';
 
 const QUICK_DOC_TEMPLATES = [
   {
@@ -135,8 +137,9 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
         </h2>
 
         <div className="grid grid-cols-2 gap-[var(--space-card-gap)] sm:grid-cols-3 xl:grid-cols-4">
-          {rootPages.map((page) => {
+          {rootPages.map((page, idx) => {
             const subCount = childCountByPageId[page.id] || 0;
+            const accent = getDocPastelAccent(page.icon, idx);
             return (
               <div
                 key={page.id}
@@ -152,14 +155,17 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && editingPageId !== page.id) onSelectPage(page.id);
                 }}
-                className="group flex flex-col items-start justify-between rounded-2xl border border-border bg-surface p-[var(--space-card-p)] text-left transition-[border-color,background-color,transform] duration-150 ease-out hover:border-project-ring hover:bg-hover/30 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-project-accent cursor-pointer h-full"
+                className={cn(
+                  'group flex flex-col items-start justify-between rounded-2xl border p-[var(--space-card-p)] text-left transition-[transform,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-card-sm active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-project-accent cursor-pointer h-full',
+                  accent.container
+                )}
               >
                 <div className="flex w-full items-center justify-between gap-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-bar text-text border border-border/70">
+                  <div className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent.iconBg)}>
                     {subCount > 0 ? (
-                      <FolderSimple className="h-4 w-4 text-project-solid" weight="duotone" />
+                      <FolderSimple className="h-4 w-4" weight="duotone" />
                     ) : (
-                      <FileText className="h-4 w-4 text-muted group-hover:text-project-solid" />
+                      <FileText className="h-4 w-4" />
                     )}
                   </div>
                   {subCount > 0 && (
