@@ -161,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span className="text-xs">{ws.icon || 'ðŸš€'}</span>
                         <span className="truncate">{ws.name}</span>
                       </div>
-                      <span className="font-mono text-[10px] text-muted">{ws.members?.length || 0}</span>
+                      <span className="tabular-nums text-[10px] text-muted">{ws.members?.length || 0}</span>
                     </button>
                   ))}
 
@@ -247,7 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <MagnifyingGlass className="h-3.5 w-3.5 text-muted group-hover:text-text transition-colors" />
                 <span className="font-medium">Cari atau navigasi...</span>
               </div>
-              <Kbd>âŒ˜K</Kbd>
+              <Kbd>⌘K</Kbd>
             </button>
 
             {/* Quick Links */}
@@ -264,7 +264,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Users className="h-3.5 w-3.5 text-project-solid" />
                   <span className="font-medium">Anggota Tim</span>
                 </div>
-                <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-md bg-hover text-muted font-bold">
+                <span className="tabular-nums text-[10px] px-1.5 py-0.2 rounded-md bg-hover text-muted font-bold">
                   {activeWorkspace?.members?.length || 0}
                 </span>
               </button>
@@ -312,7 +312,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span className="truncate">{b.title}</span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono text-[10px] text-muted">{cardCount}</span>
+                        <span className="tabular-nums text-[10px] text-muted">{cardCount}</span>
                         {canEdit && onDeleteBoard && (boards || []).length > 1 && (
                           <button
                             type="button"
@@ -428,7 +428,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onOpenCommandPalette}
               className="p-2 rounded-lg text-muted hover:text-text hover:bg-hover cursor-pointer"
-              title="Pencarian Cepat (âŒ˜K)"
+              title="Pencarian Cepat (⌘K)"
             >
               <MagnifyingGlass className="h-4 w-4" />
             </button>

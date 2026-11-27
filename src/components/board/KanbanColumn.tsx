@@ -117,7 +117,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
           <h2 className="font-display text-xs font-bold uppercase tracking-wider text-text truncate">
             {column.title}
           </h2>
-          <span className="font-mono text-xs px-1.5 py-0.2 rounded-md bg-hover text-muted font-bold">
+          <span className="tabular-nums text-xs px-1.5 py-0.2 rounded-md bg-hover text-muted font-bold">
             {cards.length}
           </span>
           {isOverWip && (

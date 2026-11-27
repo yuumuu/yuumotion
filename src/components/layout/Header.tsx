@@ -142,13 +142,13 @@ export const Header: React.FC<HeaderProps> = ({
         type="button"
         onClick={onOpenCommandPalette}
         className="hidden md:flex items-center rounded-xl border border-border bg-surface/90 px-3.5 py-1.5 text-xs text-muted hover:border-project-ring hover:bg-hover/60 transition-[background-color,border-color] duration-150 cursor-pointer w-full max-w-sm justify-between shadow-2xs"
-        title="Buka Command Palette (âŒ˜K)"
+        title="Buka Command Palette (⌘K)"
       >
         <span className="flex gap-2 items-center truncate">
           <MagnifyingGlass className="h-3.5 w-3.5 text-muted shrink-0" />
           <span className="truncate">Cari tugas, dokumen, atau perintah...</span>
         </span>
-        <Kbd>âŒ˜K</Kbd>
+        <Kbd>⌘K</Kbd>
       </button>
 
       {/* Right: Online Team, Sync Status & Clean Profile Menu */}
@@ -230,7 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <div className="px-3 py-2 mb-1 border-b border-border">
               <div className="text-xs font-bold truncate text-text">{currentUser.name}</div>
-              <div className="font-mono text-[10px] uppercase text-muted">{currentUserRole}</div>
+              <div className="tabular-nums text-[10px] uppercase text-muted">{currentUserRole}</div>
             </div>
 
             <button

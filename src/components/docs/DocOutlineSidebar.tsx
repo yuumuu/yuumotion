@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { ListBullets } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
 
@@ -24,7 +24,7 @@ export const DocOutlineSidebar: React.FC<DocOutlineSidebarProps> = ({
       aria-label="Daftar Isi Dokumen"
       className="hidden xl:block sticky top-6 w-60 shrink-0 rounded-2xl border border-border bg-surface/75 p-4 shadow-2xs select-none"
     >
-      <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-wider text-muted pb-2.5 mb-2.5 border-b border-border">
+      <div className="flex items-center justify-between tabular-nums text-[10px] font-semibold uppercase tracking-wider text-muted pb-2.5 mb-2.5 border-b border-border">
         <span className="flex items-center gap-1.5">
           <ListBullets className="h-3.5 w-3.5 text-project-solid" />
           <span>Daftar Isi</span>
@@ -62,7 +62,7 @@ export const DocOutlineSidebar: React.FC<DocOutlineSidebarProps> = ({
               >
                 <span
                   className={cn(
-                    'rounded px-1 py-0.2 font-mono text-[9px] shrink-0',
+                    'rounded px-1 py-0.2 tabular-nums text-[9px] shrink-0',
                     isActive ? 'bg-project-solid text-white' : 'bg-bar text-muted'
                   )}
                 >

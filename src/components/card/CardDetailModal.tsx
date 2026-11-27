@@ -186,7 +186,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
       {/* Title & Metadata Topbar */}
       <div>
         <div className="flex gap-2 items-center mb-2">
-          <span className="font-mono text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
+          <span className="tabular-nums text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
             {formattedCode}
           </span>
           <span className="text-xs text-muted">di kolom</span>
@@ -488,7 +488,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
         maxWidth="2xl"
         title={
           <div className="flex justify-between items-center pr-6 w-full">
-            <span className="font-mono text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
+            <span className="tabular-nums text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
               {formattedCode}
             </span>
             {renderCardHeaderActions(true)}
@@ -522,7 +522,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
             Kembali ke Papan
           </Button>
           <Separator orientation="vertical" className="h-4" />
-          <span className="font-mono text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
+          <span className="tabular-nums text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
             {formattedCode}
           </span>
           <span className="max-w-md text-sm font-semibold truncate text-text">{title}</span>

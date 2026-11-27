@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Card } from '../../types/board';
 import { CustomSelect, Switch } from '../ui';
 import { Lock, ArrowsClockwise, X } from '@phosphor-icons/react';
@@ -32,7 +32,7 @@ export const CardAutomationSection: React.FC<CardAutomationSectionProps> = ({
             <Lock className="h-3.5 w-3.5 text-rose-500" />
             Dependensi (Diblokir Oleh)
           </span>
-          <span className="text-[11px] font-mono text-muted">
+          <span className="text-[11px] tabular-nums text-muted">
             {(card.blockedBy || []).length} pemblokir
           </span>
         </div>
@@ -137,7 +137,7 @@ export const CardAutomationSection: React.FC<CardAutomationSectionProps> = ({
                     recurrence: { ...card.recurrence!, interval: val }
                   });
                 }}
-                className="w-full bg-transparent text-xs font-mono text-text focus:outline-none"
+                className="w-full bg-transparent text-xs tabular-nums text-text focus:outline-none"
               />
             </div>
           </div>

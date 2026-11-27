@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Kbd } from '../ui';
 
 const SHORTCUT_LIST = [
@@ -22,7 +22,7 @@ export const ShortcutsSettingsTab: React.FC = () => {
         >
           <div>
             <span className="font-medium text-text">{s.desc}</span>
-            <span className="ml-2 font-mono text-[10px] text-muted">({s.cat})</span>
+            <span className="ml-2 tabular-nums text-[10px] text-muted">({s.cat})</span>
           </div>
           <div className="flex gap-1 items-center shrink-0">
             {s.keys.map((k) => (

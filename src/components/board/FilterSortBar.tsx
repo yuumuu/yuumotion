@@ -351,7 +351,7 @@ export const FilterSortBar: React.FC<FilterSortBarProps> = ({
       {/* Right: Sort & Reset */}
       <div className="flex items-center gap-2">
         {isFiltered && (
-          <span className="font-mono text-[11px] text-muted">
+          <span className="tabular-nums text-[11px] text-muted">
             {filteredCount} / {totalCount} tugas
           </span>
         )}

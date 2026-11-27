@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NotionPage, Board, UserRole } from '../../types/board';
 import { canEditContent } from '../../lib/auth';
 import {
@@ -268,7 +268,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
                       <span className="truncate">{b.title}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-mono text-[10px] text-muted">{cardCount}</span>
+                      <span className="tabular-nums text-[10px] text-muted">{cardCount}</span>
                       {canEdit && onDeleteBoard && (
                         <button
                           type="button"
@@ -405,7 +405,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
 
                           <div className="flex items-center gap-0.5 shrink-0">
                             {childCount > 0 && (
-                              <span className="rounded-full bg-hover px-1.5 py-0.2 font-mono text-[9px] font-semibold text-muted group-hover:hidden">
+                              <span className="rounded-full bg-hover px-1.5 py-0.2 tabular-nums text-[9px] font-semibold text-muted group-hover:hidden">
                                 {childCount}
                               </span>
                             )}

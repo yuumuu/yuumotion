@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Kanban, FileText, ListBullets, Lightning, ShieldCheck } from '@phosphor-icons/react';
 
 export const LandingDocsSection: React.FC = () => {
@@ -60,7 +60,7 @@ export const LandingDocsSection: React.FC = () => {
                         Arsitektur Ruang Kerja
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-blue-400 shrink-0">✓ Tersimpan</span>
+                    <span className="text-[10px] font-medium text-blue-400 shrink-0">✓ Tersimpan</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pb-1">
                     {['Meeting Notes', 'PRD', 'Roadmap'].map((t) => (
@@ -85,7 +85,7 @@ export const LandingDocsSection: React.FC = () => {
                 </div>
 
                 <div className="hidden md:block w-36 shrink-0 rounded-xl border border-white/10 bg-[#141720] p-3 h-fit">
-                  <div className="flex items-center gap-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-slate-400 pb-2 mb-2 border-b border-white/10">
+                  <div className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-slate-400 pb-2 mb-2 border-b border-white/10">
                     <ListBullets className="w-3 h-3 text-blue-400" />
                     <span>Daftar Isi</span>
                   </div>

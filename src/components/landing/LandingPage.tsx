@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   Kanban,
   FileText,
@@ -317,7 +317,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <Kanban className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   <span className="text-sm font-bold font-display">Roadmap Q4</span>
                 </div>
-                <span className="rounded-full bg-blue-50 dark:bg-blue-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-600 dark:text-blue-300">
+                <span className="rounded-full bg-blue-50 dark:bg-blue-500/20 px-2 py-0.5 tabular-nums text-[10px] font-semibold text-blue-600 dark:text-blue-300">
                   YUU-108
                 </span>
               </div>
@@ -333,7 +333,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </span>
               </div>
               <div className="space-y-1.5 pt-3 border-t border-slate-100 dark:border-white/10">
-                <div className="flex justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                <div className="flex justify-between text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
                   <span>Progres</span>
                   <span>85%</span>
                 </div>
@@ -361,7 +361,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 ))}
               </div>
-              <div className="rounded-lg bg-blue-50 dark:bg-blue-500/15 px-2.5 py-1.5 font-mono text-[10px] font-medium text-blue-700 dark:text-blue-300">
+              <div className="rounded-lg bg-blue-50 dark:bg-blue-500/15 px-2.5 py-1.5 tabular-nums text-[10px] font-medium text-blue-700 dark:text-blue-300">
                 Hono SSE + GitHub/Google OAuth
               </div>
             </div>

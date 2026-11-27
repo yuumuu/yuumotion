@@ -74,7 +74,7 @@ export const TableDatabaseView: React.FC<TableDatabaseViewProps> = ({
                 >
                   <td className="px-4 py-2 font-medium text-text">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-muted">
+                      <span className="tabular-nums text-[10px] text-muted">
                         YUU-{card.id.replace(/\D/g, '').slice(-3) || '101'}
                       </span>
                       <span className="truncate">{card.title}</span>
@@ -106,19 +106,19 @@ export const TableDatabaseView: React.FC<TableDatabaseViewProps> = ({
                     </div>
                   </td>
 
-                  <td className="px-4 py-2 font-mono text-[11px] text-muted">
+                  <td className="px-4 py-2 tabular-nums text-[11px] text-muted">
                     {card.startDate || '-'}
                   </td>
 
-                  <td className="px-4 py-2 font-mono text-[11px] text-muted">
+                  <td className="px-4 py-2 tabular-nums text-[11px] text-muted">
                     {card.dueDate || '-'}
                   </td>
 
-                  <td className="px-4 py-2 text-muted font-mono text-[11px]">
+                  <td className="px-4 py-2 text-muted tabular-nums text-[11px]">
                     {completedChecklist}/{card.checklist.length}
                   </td>
 
-                  <td className="px-4 py-2 text-muted text-[11px] font-mono">
+                  <td className="px-4 py-2 text-muted text-[11px] tabular-nums">
                     {card.attachments?.length || 0}
                   </td>
                 </tr>

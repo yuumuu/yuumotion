@@ -173,14 +173,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <div className="mb-1.5 flex items-center justify-between">
                 <span
                   className={cn(
-                    'flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold font-mono',
+                    'flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
                     isToday ? 'bg-project-solid text-white shadow-xs' : 'text-muted'
                   )}
                 >
                   {day}
                 </span>
                 {dayCards.length > 0 && (
-                  <span className="text-[10px] text-muted font-mono">{dayCards.length}</span>
+                  <span className="text-[10px] text-muted tabular-nums">{dayCards.length}</span>
                 )}
               </div>
 

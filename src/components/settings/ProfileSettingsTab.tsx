@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import {
   Check,
   Camera,
@@ -163,7 +163,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
             <div className="text-[11px] text-muted truncate">
               {profileTitle || 'Anggota Workspace'} · {profileTimezone}
             </div>
-            <div className="font-mono text-[10px] text-muted truncate mt-0.5">
+            <div className="text-[10px] text-muted truncate mt-0.5">
               {currentUser.isCloudAuth ? profileEmail || 'Cloud Terhubung' : 'Sesi Penyimpanan Lokal'}
             </div>
           </div>

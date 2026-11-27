@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MagnifyingGlass, Spinner, X } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
 import { EmojiEntry, FALLBACK_EMOJIS, fetchEmojiList } from '../../lib/emojiApi';
@@ -92,7 +92,7 @@ export const EmojiPickerPopover: React.FC<EmojiPickerPopoverProps> = ({
           {isLoading ? (
             <Spinner className="h-3 w-3 animate-spin text-project-solid" />
           ) : (
-            <span className="rounded bg-bar px-1.5 py-0.5 font-mono text-[9px] text-muted">
+            <span className="rounded bg-bar px-1.5 py-0.5 tabular-nums text-[9px] text-muted">
               {isFromApi ? `${emojis.length}+` : `${emojis.length}`}
             </span>
           )}

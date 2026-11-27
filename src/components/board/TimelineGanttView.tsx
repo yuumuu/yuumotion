@@ -210,7 +210,7 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
             Timeline &amp; Gantt Roadmap
           </h2>
         </div>
-        <div className="text-xs text-muted font-mono">
+        <div className="text-xs text-muted tabular-nums">
           Geser bar tugas untuk ubah tanggal â€¢ Periode 3 Pekan
         </div>
       </div>
@@ -237,7 +237,7 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
                   )}
                 >
                   <div>{d.toLocaleDateString('id-ID', { weekday: 'narrow' })}</div>
-                  <div className="font-mono">{d.getDate()}</div>
+                  <div className="tabular-nums">{d.getDate()}</div>
                 </div>
               );
             })}
@@ -253,7 +253,7 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
                 <div className="sticky top-0 z-10 flex items-center gap-2 bg-bar/85 px-4 py-1.5 text-[11px] font-semibold text-muted backdrop-blur-xs">
                   <span className="h-3 w-1 rounded-full" style={{ backgroundColor: column.color }} />
                   <span>{column.title}</span>
-                  <span className="font-mono text-[10px]">({columnCards.length})</span>
+                  <span className="tabular-nums text-[10px]">({columnCards.length})</span>
                 </div>
 
                 <div className="divide-y divide-border/30">
@@ -340,7 +340,7 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
                               <span className="truncate px-1">{card.title}</span>
                               {(isDraggingThis || isResizingThis) &&
                                 (dragState?.deltaDays || resizeState?.deltaDays) !== 0 && (
-                                  <span className="ml-1.5 rounded bg-black/30 px-1 font-mono text-[9px] shrink-0">
+                                  <span className="ml-1.5 rounded bg-black/30 px-1 tabular-nums text-[9px] shrink-0">
                                     {(() => {
                                       const d = isDraggingThis
                                         ? dragState!.deltaDays

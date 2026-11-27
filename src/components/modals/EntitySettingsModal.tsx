@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Board, Workspace } from '../../types/board';
 import { Dialog, Button, Input, ConfirmDialog } from '../ui';
 import { cn } from '../../lib/cn';
@@ -276,7 +276,7 @@ export const EntitySettingsModal: React.FC<EntitySettingsModalProps> = ({
                           const v = Number(e.target.value);
                           onUpdateColumnWip?.(col.id, v > 0 ? v : undefined);
                         }}
-                        className="w-16 rounded-lg border border-border bg-surface px-2 py-1 text-xs font-mono text-text focus:border-project-accent focus:outline-none"
+                        className="w-16 rounded-lg border border-border bg-surface px-2 py-1 text-xs tabular-nums text-text focus:border-project-accent focus:outline-none"
                       />
                     </div>
                   </div>
@@ -300,7 +300,7 @@ export const EntitySettingsModal: React.FC<EntitySettingsModalProps> = ({
                         <span className="font-semibold text-project-solid">{act.userName}</span>{' '}
                         <span className="text-text">{act.summary}</span>
                       </div>
-                      <span className="font-mono text-[10px] text-muted shrink-0">
+                      <span className="tabular-nums text-[10px] text-muted shrink-0">
                         {new Date(act.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>

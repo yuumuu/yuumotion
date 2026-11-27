@@ -76,10 +76,10 @@ export const LandingViewsSection: React.FC<LandingViewsSectionProps> = ({
           <div className="grid grid-cols-1 gap-8 items-center lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-project-solid">
+                <span className="tabular-nums text-[11px] font-semibold uppercase tracking-wider text-project-solid">
                   Progres Tampilan Â· 0{VIEW_STEPS.findIndex((s) => s.id === previewView) + 1} / 0{VIEW_STEPS.length}
                 </span>
-                <span className="hidden lg:inline-block font-mono text-[11px] text-muted">
+                <span className="hidden lg:inline-block tabular-nums text-[11px] text-muted">
                   {Math.round(viewScrollProgress * 100)}%
                 </span>
               </div>
@@ -128,7 +128,7 @@ export const LandingViewsSection: React.FC<LandingViewsSectionProps> = ({
                             </span>
                             <span className="text-xs font-bold font-display">{step.title}</span>
                           </div>
-                          <span className="font-mono text-[10px] opacity-60">0{idx + 1}</span>
+                          <span className="tabular-nums text-[10px] opacity-60">0{idx + 1}</span>
                         </div>
                         {isActive && (
                           <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
@@ -161,7 +161,7 @@ export const LandingViewsSection: React.FC<LandingViewsSectionProps> = ({
                         {INITIAL_BOARD.title}
                       </span>
                     </div>
-                    <span className="rounded-md bg-project-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-project-solid">
+                    <span className="rounded-md bg-project-soft px-2 py-0.5 tabular-nums text-[10px] font-semibold text-project-solid">
                       {VIEW_STEPS.find((s) => s.id === previewView)?.title}
                     </span>
                   </div>

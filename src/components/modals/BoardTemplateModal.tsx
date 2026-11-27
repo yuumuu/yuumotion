@@ -109,7 +109,7 @@ export const BoardTemplateModal: React.FC<BoardTemplateModalProps> = ({
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                <span className="text-[11px] text-muted font-mono">
+                <span className="text-[11px] text-muted tabular-nums">
                   {tpl.columns.length} kolom â€¢ {tpl.sampleCards.length} contoh kartu
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-project-solid opacity-0 group-hover:opacity-100 transition-opacity">

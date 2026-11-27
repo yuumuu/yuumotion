@@ -116,7 +116,7 @@ export const EmptyWorkspaceContent: React.FC<EmptyWorkspaceContentProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] text-muted">
           <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-surface px-4 py-3">
             <Keyboard className="h-4 w-4 text-project-solid shrink-0" />
-            <span>Tekan <strong className="text-text font-mono">âŒ˜K</strong> untuk pencarian &amp; aksi cepat</span>
+            <span>Tekan <strong className="text-text tabular-nums">⌘K</strong> untuk pencarian &amp; aksi cepat</span>
           </div>
           <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-surface px-4 py-3">
             <CalendarBlank className="h-4 w-4 text-project-solid shrink-0" />

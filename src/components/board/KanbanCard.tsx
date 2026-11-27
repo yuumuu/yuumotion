@@ -185,7 +185,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
       <div className="mb-1.5 flex items-center justify-between gap-2 pr-6">
         <span
           className={cn(
-            'font-mono text-[10px] font-semibold text-muted tracking-tight transition-colors group-hover:text-project-solid',
+            'tabular-nums text-[10px] font-semibold text-muted tracking-tight transition-colors group-hover:text-project-solid',
             isDoneColumn && 'line-through text-muted/60'
           )}
         >
@@ -311,7 +311,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
 
       {/* Minimal Footer */}
       {hasFooter && (
-        <div className="flex items-center gap-3 border-t border-border/40 pt-2 text-[10px] text-muted font-mono">
+        <div className="flex items-center gap-3 border-t border-border/40 pt-2 text-[10px] text-muted tabular-nums">
           {totalChecklist > 0 && (
             <span className={cn('inline-flex items-center gap-1', isAllDone && 'text-status-done font-semibold')}>
               <CheckSquare className="w-3 h-3" />

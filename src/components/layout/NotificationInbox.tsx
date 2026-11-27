@@ -71,7 +71,7 @@ export const NotificationInbox: React.FC<NotificationInboxProps> = ({
             <div className="flex items-center gap-2">
               <span className="font-display text-xs font-bold text-text">Notifikasi</span>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-project-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-project-solid">
+                <span className="rounded-full bg-project-soft px-1.5 py-0.5 tabular-nums text-[10px] font-semibold text-project-solid">
                   {unreadCount} baru
                 </span>
               )}
@@ -146,7 +146,7 @@ export const NotificationInbox: React.FC<NotificationInboxProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-xs font-semibold text-text">{item.title}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-muted">
+                      <span className="shrink-0 tabular-nums text-[10px] text-muted">
                         {formatTime(item.createdAt)}
                       </span>
                     </div>

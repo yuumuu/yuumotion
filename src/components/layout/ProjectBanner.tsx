@@ -57,7 +57,7 @@ export const ProjectBanner: React.FC<ProjectBannerProps> = ({
         />
         <div className="flex relative flex-col gap-3 justify-between sm:flex-row sm:items-center">
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] text-white/85">
+            <div className="flex items-center gap-1.5 tabular-nums text-[11px] text-white/85">
               <button
                 type="button"
                 onClick={onSelectWorkspaceOverview}
@@ -112,7 +112,7 @@ export const ProjectBanner: React.FC<ProjectBannerProps> = ({
 
       <div className="flex flex-wrap gap-3 justify-between items-center pb-3 mt-3 border-b border-border">
         <div className="flex flex-wrap gap-2 items-center sm:gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 font-mono text-[11px] font-semibold text-text shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 tabular-nums text-[11px] font-semibold text-text shadow-2xs">
             <span>{totalTasks} Tugas</span>
           </span>
 

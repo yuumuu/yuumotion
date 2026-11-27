@@ -111,7 +111,7 @@ export const MemberProfileModal: React.FC<MemberProfileModalProps> = ({ member, 
               <EnvelopeSimple className="h-3.5 w-3.5 text-project-solid" />
               <span>Email</span>
             </div>
-            <div className="truncate font-mono text-[11px] text-text">
+            <div className="truncate tabular-nums text-[11px] text-text">
               {member.email || 'Tidak dicantumkan'}
             </div>
           </div>

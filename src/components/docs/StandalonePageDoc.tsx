@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+﻿import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { NotionPage, UserRole } from '../../types/board';
 import { canEditContent } from '../../lib/auth';
 import { TipTapEditor, EditorSaveStatus } from './TipTapEditor';
@@ -393,7 +393,7 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
               placeholder="Untitled Document"
               className="w-full bg-transparent font-display text-[34px] font-bold tracking-tight text-text placeholder:text-muted focus:outline-none"
             />
-            <div className="mt-2 flex items-center gap-2 text-[11px] text-muted font-mono">
+            <div className="mt-2 flex items-center gap-2 text-[11px] text-muted tabular-nums">
               <Clock className="h-3 w-3" />
               <span>Diperbarui {new Date(page.updatedAt).toLocaleDateString()}</span>
             </div>

@@ -35,7 +35,7 @@ export const CardActivitySection: React.FC<CardActivitySectionProps> = ({
         <span className="flex items-center gap-1.5">
           <ClockCounterClockwise className="h-3.5 w-3.5" />
           <span>Riwayat Aktivitas Kartu</span>
-          <span className="font-mono text-[10px] rounded-md bg-hover px-1.5 py-0.5">
+          <span className="tabular-nums text-[10px] rounded-md bg-hover px-1.5 py-0.5">
             {activities.length}
           </span>
         </span>
@@ -110,7 +110,7 @@ export const CardActivitySection: React.FC<CardActivitySectionProps> = ({
                   <span className="font-semibold text-project-accent">{act.userName}:</span>
                   <span className="text-text">{act.action}</span>
                 </div>
-                <span className="text-[10px] text-muted whitespace-nowrap font-mono">
+                <span className="text-[10px] text-muted whitespace-nowrap tabular-nums">
                   {new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>

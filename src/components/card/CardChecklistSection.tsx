@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Card,
   Column,
@@ -158,7 +158,7 @@ export const CardChecklistSection: React.FC<CardChecklistSectionProps> = ({
           Checklist Tugas
         </label>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-muted">
+          <span className="tabular-nums text-xs text-muted">
             {card.checklist.filter((i) => i.completed).length}/{card.checklist.length} Selesai
           </span>
           <Button
@@ -214,7 +214,7 @@ export const CardChecklistSection: React.FC<CardChecklistSectionProps> = ({
                 )}
 
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-muted">
+                  <span className="tabular-nums text-[10px] text-muted">
                     {doneCount}/{groupItems.length}
                   </span>
                   {effectiveGroups.length > 1 && (
