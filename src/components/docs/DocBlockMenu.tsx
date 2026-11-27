@@ -54,7 +54,8 @@ export const DocBlockMenu: React.FC<DocBlockMenuProps> = ({
   if (!isOpen || !editor || nodePos === null || !node) return null;
 
   const focusBlock = () => {
-    editor.chain().focus().setTextSelection(Math.min(nodePos + 1, editor.state.doc.content.size));
+    const targetPos = Math.min(nodePos + 1, editor.state.doc.content.size);
+    editor.chain().focus().setTextSelection(targetPos).run();
   };
 
   const turnInto = (fn: () => void) => {
@@ -64,23 +65,27 @@ export const DocBlockMenu: React.FC<DocBlockMenuProps> = ({
   };
 
   const handleDuplicate = () => {
-    const insertPos = nodePos + node.nodeSize;
+    const insertPos = Math.min(nodePos + node.nodeSize, editor.state.doc.content.size);
     editor.chain().focus().insertContentAt(insertPos, node.toJSON()).run();
     onClose();
   };
 
   const handleDelete = () => {
-    editor.chain().focus().deleteRange({ from: nodePos, to: nodePos + node.nodeSize }).run();
+    const endPos = Math.min(nodePos + node.nodeSize, editor.state.doc.content.size);
+    editor.chain().focus().deleteRange({ from: nodePos, to: endPos }).run();
     onClose();
   };
+
+  const safeTop = Math.min(position.top, window.innerHeight - 320);
+  const safeLeft = Math.min(position.left, window.innerWidth - 220);
 
   return createPortal(
     <div
       ref={menuRef}
       style={{
         position: 'fixed',
-        top: `${position.top}px`,
-        left: `${position.left}px`,
+        top: `${Math.max(12, safeTop)}px`,
+        left: `${Math.max(12, safeLeft)}px`,
         zIndex: 9999
       }}
       className="w-52 rounded-2xl border border-border bg-surface p-1.5 shadow-card-drag animate-yuu-crossfade text-xs"

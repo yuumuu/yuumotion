@@ -59,10 +59,21 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   const [saveStatus, setSaveStatus] = useState<EditorSaveStatus>('idle');
   const [hoveredNode, setHoveredNode] = useState<ProseMirrorNode | null>(null);
   const [hoveredPos, setHoveredPos] = useState<number | null>(null);
-  const [blockMenuPos, setBlockMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [activeBlockMenu, setActiveBlockMenu] = useState<{
+    top: number;
+    left: number;
+    node: ProseMirrorNode;
+    pos: number;
+  } | null>(null);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
 
   const updateSaveStatus = useCallback(
     (next: EditorSaveStatus) => {
@@ -151,18 +162,48 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   }, [editable, editor]);
 
   useEffect(() => {
-    if (editor && content && editor.getHTML() !== content && !editor.isFocused) {
-      editor.commands.setContent(content, { emitUpdate: false });
+    const nextHtml = content || '<p></p>';
+    if (editor && editor.getHTML() !== nextHtml && !editor.isFocused) {
+      editor.commands.setContent(nextHtml, { emitUpdate: false });
     }
   }, [content, editor]);
 
   const handleExportMarkdown = useCallback(() => {
     if (!editor) return;
-    const div = document.createElement('div');
-    div.innerHTML = editor.getHTML();
+    const parsedDoc = new DOMParser().parseFromString(editor.getHTML(), 'text/html');
 
     const convert = (el: Element): string => {
       const tag = el.tagName?.toLowerCase();
+      if (tag === 'img') {
+        const alt = el.getAttribute('alt') || 'gambar';
+        const src = el.getAttribute('src') || '';
+        return `![${alt}](${src})\n\n`;
+      }
+      if (tag === 'table') {
+        const rows = Array.from(el.querySelectorAll('tr'));
+        if (rows.length === 0) return '';
+        const lines = rows.map((tr) => {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map((c) =>
+            (c.textContent || '').trim().replace(/\|/g, '\\|')
+          );
+          return `| ${cells.join(' | ')} |`;
+        });
+        if (lines.length > 0) {
+          const colCount = rows[0].querySelectorAll('th, td').length || 1;
+          lines.splice(1, 0, `| ${Array(colCount).fill('---').join(' | ')} |`);
+        }
+        return `${lines.join('\n')}\n\n`;
+      }
+      if (tag === 'li' && el.getAttribute('data-type') === 'taskItem') {
+        const checked = el.getAttribute('data-checked') === 'true';
+        const text = Array.from(el.childNodes)
+          .filter((n) => (n as Element).tagName?.toLowerCase() !== 'label')
+          .map((n) => (n.nodeType === Node.TEXT_NODE ? n.textContent || '' : convert(n as Element)))
+          .join('')
+          .trim();
+        return `- [${checked ? 'x' : ' '}] ${text}\n`;
+      }
+
       const inner = Array.from(el.childNodes)
         .map((n) => (n.nodeType === Node.TEXT_NODE ? n.textContent || '' : convert(n as Element)))
         .join('');
@@ -177,6 +218,8 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       if (tag === 'code') return `\`${inner}\``;
       if (tag === 'pre') return `\`\`\`\n${inner}\n\`\`\`\n\n`;
       if (tag === 'blockquote') return `> ${inner}\n\n`;
+      if (tag === 'summary') return `**${inner}**\n\n`;
+      if (tag === 'details') return `${inner}\n`;
       if (tag === 'li') return `- ${inner}\n`;
       if (tag === 'ul' || tag === 'ol') return `${inner}\n`;
       if (tag === 'br') return '\n';
@@ -184,7 +227,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       return inner;
     };
 
-    const md = convert(div).replace(/\n{3,}/g, '\n\n').trim();
+    const md = convert(parsedDoc.body).replace(/\n{3,}/g, '\n\n').trim();
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -263,8 +306,21 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
 
   const handleAddBlockBelow = () => {
     if (!editor || hoveredPos === null || !hoveredNode) return;
-    const insertAt = hoveredPos + hoveredNode.nodeSize;
-    editor.chain().focus().insertContentAt(insertAt, '<p>/</p>').setTextSelection(insertAt + 2).run();
+    const insertAt = Math.min(hoveredPos + hoveredNode.nodeSize, editor.state.doc.content.size);
+    editor.chain().focus().insertContentAt(insertAt, '<p>/</p>').run();
+    const cursorPos = Math.min(insertAt + 2, editor.state.doc.content.size);
+    editor.commands.setTextSelection(cursorPos);
+    const coords = editor.view.coordsAtPos(cursorPos);
+    const menuW = 320;
+    const menuH = 340;
+    const spaceBelow = window.innerHeight - coords.bottom;
+    setMenuPosition({
+      top: spaceBelow < menuH + 16 ? Math.max(12, coords.top - menuH - 8) : coords.bottom + 8,
+      left: Math.max(12, Math.min(coords.left, window.innerWidth - menuW - 12))
+    });
+    setSlashQuery('');
+    setSelectedIndex(0);
+    setShowSlashMenu(true);
   };
 
   const isNotion = variant === 'notion';
@@ -433,8 +489,14 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
             <button
               type="button"
               onClick={(e) => {
+                if (!hoveredNode || hoveredPos === null) return;
                 const rect = e.currentTarget.getBoundingClientRect();
-                setBlockMenuPos({ top: rect.bottom + 4, left: Math.max(12, rect.left) });
+                setActiveBlockMenu({
+                  top: rect.bottom + 4,
+                  left: Math.max(12, rect.left),
+                  node: hoveredNode,
+                  pos: hoveredPos
+                });
               }}
               title="Seret untuk pindah atau klik untuk menu blok"
               className="flex h-6 w-5 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-text cursor-grab active:cursor-grabbing"
@@ -458,11 +520,11 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
 
       <DocBlockMenu
         editor={editor}
-        isOpen={Boolean(blockMenuPos)}
-        position={blockMenuPos || { top: 0, left: 0 }}
-        node={hoveredNode}
-        nodePos={hoveredPos}
-        onClose={() => setBlockMenuPos(null)}
+        isOpen={Boolean(activeBlockMenu)}
+        position={activeBlockMenu ? { top: activeBlockMenu.top, left: activeBlockMenu.left } : { top: 0, left: 0 }}
+        node={activeBlockMenu?.node || null}
+        nodePos={activeBlockMenu?.pos ?? null}
+        onClose={() => setActiveBlockMenu(null)}
       />
 
       <DocSlashMenu

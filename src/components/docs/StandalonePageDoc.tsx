@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { NotionPage, UserRole } from '../../types/board';
 import { canEditContent } from '../../lib/auth';
 import { TipTapEditor, EditorSaveStatus } from './TipTapEditor';
@@ -98,6 +98,7 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
     setShowIconPicker(false);
     setShowCoverPicker(false);
     setActiveHeadingIdx(null);
+    setSaveStatus('idle');
   }, [page.id]);
 
   const canEdit = canEditContent(currentUserRole);
