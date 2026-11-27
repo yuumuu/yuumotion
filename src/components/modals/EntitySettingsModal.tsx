@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Board, Workspace } from '../../types/board';
 import { Dialog, Button, Input, ConfirmDialog } from '../ui';
 import { cn } from '../../lib/cn';

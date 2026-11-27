@@ -23,6 +23,9 @@ const QUICK_DOC_TEMPLATES = [
     docTitle: 'Notulensi Rapat Tim',
     icon: <BookOpen className="h-4 w-4" />,
     docIcon: 'book',
+    cardClass: 'bg-amber-50/60 border-amber-300/70 dark:bg-amber-950/25 dark:border-amber-700/50',
+    iconSolidClass: 'bg-amber-500 text-white',
+    btnSolidClass: 'bg-amber-500 hover:bg-amber-600 text-white',
     contentHtml:
       '<h1>Agenda Rapat</h1><p>Ringkasan topik pembahasan tim.</p><h2>Poin Keputusan</h2><ul><li>Prioritas sprint minggu ini.</li></ul>'
   },
@@ -33,6 +36,9 @@ const QUICK_DOC_TEMPLATES = [
     docTitle: 'Product Requirement Document',
     icon: <Stack className="h-4 w-4" />,
     docIcon: 'layers',
+    cardClass: 'bg-violet-50/60 border-violet-300/70 dark:bg-violet-950/25 dark:border-violet-700/50',
+    iconSolidClass: 'bg-violet-600 text-white',
+    btnSolidClass: 'bg-violet-600 hover:bg-violet-700 text-white',
     contentHtml:
       '<h1>1. Latar Belakang</h1><p>Ringkasan masalah dan tujuan fitur.</p><h2>2. Sasaran Pengguna</h2><p>Pengguna utama dan skenario pemakaian.</p>'
   },
@@ -43,6 +49,9 @@ const QUICK_DOC_TEMPLATES = [
     docTitle: 'Sprint Planning Roadmap',
     icon: <Compass className="h-4 w-4" />,
     docIcon: 'compass',
+    cardClass: 'bg-sky-50/60 border-sky-300/70 dark:bg-sky-950/25 dark:border-sky-700/50',
+    iconSolidClass: 'bg-sky-600 text-white',
+    btnSolidClass: 'bg-sky-600 hover:bg-sky-700 text-white',
     contentHtml:
       '<h1>Sprint Goal</h1><p>Target utama yang ingin dicapai pada siklus ini.</p><ul><li>Deliverable utama</li></ul>'
   }
@@ -169,7 +178,7 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
                     )}
                   </div>
                   {subCount > 0 && (
-                    <span className="rounded-full bg-hover px-2 py-0.5 font-mono text-[10px] font-semibold text-muted">
+                    <span className="rounded-full bg-hover px-2 py-0.5 text-[10px] font-semibold tabular-nums text-muted">
                       {subCount} sub
                     </span>
                   )}
@@ -195,7 +204,7 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
                       {page.title || 'Untitled Document'}
                     </div>
                   )}
-                  <div className="mt-0.5 font-mono text-[10px] text-muted">
+                  <div className="mt-0.5 text-[10px] tabular-nums text-muted">
                     {new Date(page.updatedAt || Date.now()).toLocaleDateString('id-ID')}
                   </div>
                 </div>
@@ -225,10 +234,13 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
             {QUICK_DOC_TEMPLATES.map((tpl) => (
               <div
                 key={tpl.id}
-                className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-[var(--space-card-p)]"
+                className={cn(
+                  'flex flex-col justify-between rounded-2xl border p-[var(--space-card-p)] transition-[transform,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-card-sm',
+                  tpl.cardClass
+                )}
               >
                 <div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-bar text-text border border-border/70">
+                  <div className={cn('flex h-8 w-8 items-center justify-center rounded-xl shadow-2xs', tpl.iconSolidClass)}>
                     {tpl.icon}
                   </div>
                   <div className="mt-2.5 font-display text-xs font-bold text-text">{tpl.title}</div>
@@ -243,9 +255,12 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
                       icon: tpl.docIcon
                     })
                   }
-                  className="mt-3 inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-bar px-2.5 py-1 text-[11px] font-medium text-text transition-colors hover:border-project-accent hover:text-project-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-project-accent cursor-pointer"
+                  className={cn(
+                    'mt-3 inline-flex w-fit items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-project-accent cursor-pointer',
+                    tpl.btnSolidClass
+                  )}
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="h-3 w-3" weight="bold" />
                   <span>Gunakan</span>
                 </button>
               </div>
@@ -311,7 +326,7 @@ export const WorkspaceDocsSection: React.FC<WorkspaceDocsSectionProps> = ({
                     <span className="truncate text-[11px] text-muted">
                       {parent ? parent.title : 'Root'}
                     </span>
-                    <span className="text-right font-mono text-[10px] text-muted">
+                    <span className="text-right text-[10px] tabular-nums text-muted">
                       {new Date(page.updatedAt || Date.now()).toLocaleDateString('id-ID')}
                     </span>
                   </div>

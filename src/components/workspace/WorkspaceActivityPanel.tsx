@@ -37,12 +37,12 @@ export const WorkspaceActivityPanel: React.FC<WorkspaceActivityPanelProps> = ({
           <h2 className="font-display text-xs font-bold uppercase tracking-wider text-muted">
             Progres Tugas
           </h2>
-          <span className="font-mono text-xs font-bold tabular-nums text-project-solid">
+          <span className="text-xs font-bold tabular-nums text-project-solid">
             {completionPct}%
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 items-end h-32 pt-2 px-2 rounded-xl bg-bar/50 border border-border/60">
+        <div className="grid grid-cols-3 gap-3 items-end h-28 pt-2 border-b border-border/60">
           {[
             {
               label: 'Todo',
@@ -64,7 +64,7 @@ export const WorkspaceActivityPanel: React.FC<WorkspaceActivityPanelProps> = ({
             const barPct = stats.total > 0 ? Math.round((bar.value / stats.total) * 100) : 0;
             return (
               <div key={bar.label} className="flex flex-col items-center justify-end h-full gap-1 pb-2">
-                <span className="font-mono text-[10px] font-semibold tabular-nums text-text">
+                <span className="text-[10px] font-semibold tabular-nums text-text">
                   {bar.value}
                   <span className="text-muted font-normal ml-0.5">({barPct}%)</span>
                 </span>
@@ -77,7 +77,7 @@ export const WorkspaceActivityPanel: React.FC<WorkspaceActivityPanelProps> = ({
                     style={{ height: `${hPct}%` }}
                   />
                 </div>
-                <span className="text-[10px] text-muted">{bar.label}</span>
+                <span className="text-[11px] font-medium text-muted">{bar.label}</span>
               </div>
             );
           })}
@@ -93,7 +93,7 @@ export const WorkspaceActivityPanel: React.FC<WorkspaceActivityPanelProps> = ({
           <span className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-muted group-hover:text-text transition-colors">
             <span>Aktivitas Terbaru</span>
             {recentActivities.length > 0 && (
-              <span className="rounded-md bg-bar px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
+              <span className="rounded-md bg-bar px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
                 {recentActivities.length}
               </span>
             )}
@@ -111,30 +111,29 @@ export const WorkspaceActivityPanel: React.FC<WorkspaceActivityPanelProps> = ({
             {recentActivities.length === 0 ? (
               <p className="text-[11px] text-muted py-2">Belum ada aktivitas tercatat.</p>
             ) : (
-              <div className="space-y-2">
-                {visibleActivities.map((act) => (
-                  <div
-                    key={act.id}
-                    className="rounded-xl border border-border/60 bg-bar/40 px-3 py-2 text-[11px]"
-                  >
-                    <div className="font-medium text-text line-clamp-2">{act.summary}</div>
-                    <div className="mt-1 flex items-center justify-between text-[10px] text-muted font-mono tabular-nums">
-                      <span className="truncate">{act.userName}</span>
-                      <span>
-                        {new Date(act.createdAt).toLocaleTimeString('id-ID', {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </span>
+              <div>
+                <div className="divide-y divide-border/50">
+                  {visibleActivities.map((act) => (
+                    <div key={act.id} className="py-2 first:pt-1 last:pb-1 text-[11px]">
+                      <div className="font-medium text-text line-clamp-2">{act.summary}</div>
+                      <div className="mt-1 flex items-center justify-between text-[10px] text-muted tabular-nums">
+                        <span className="truncate">{act.userName}</span>
+                        <span>
+                          {new Date(act.createdAt).toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
 
                 {recentActivities.length > 3 && (
                   <button
                     type="button"
                     onClick={() => setShowAllActivities((v) => !v)}
-                    className="w-full rounded-xl border border-border/70 bg-bar/40 py-1.5 text-[11px] font-medium text-muted hover:text-text hover:bg-hover transition-colors active:scale-[0.98] cursor-pointer"
+                    className="mt-2 w-full rounded-xl bg-bar/70 py-1.5 text-[11px] font-medium text-muted hover:text-text hover:bg-hover transition-colors active:scale-[0.98] cursor-pointer"
                   >
                     {showAllActivities
                       ? 'Lebih sedikit'
@@ -188,7 +187,7 @@ export const WorkspaceActivityPanel: React.FC<WorkspaceActivityPanelProps> = ({
                 </div>
                 <span className="truncate font-medium text-text">{m.name}</span>
               </div>
-              <span className="text-[10px] uppercase font-mono text-muted shrink-0">{m.role}</span>
+              <span className="text-[10px] uppercase font-medium text-muted shrink-0">{m.role}</span>
             </div>
           ))}
         </div>

@@ -163,7 +163,7 @@ export const WorkspaceOverview: React.FC<WorkspaceOverviewProps> = ({
           />
           <div className="flex relative flex-col gap-3 justify-between sm:flex-row sm:items-center">
             <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-white/85">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-white/85">
                 <span>WORKSPACE</span>
                 <span>/</span>
                 <span className="uppercase">{currentUserRole}</span>
@@ -287,7 +287,7 @@ export const WorkspaceOverview: React.FC<WorkspaceOverviewProps> = ({
                 <CircleDashed className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono text-[11px] tabular-nums text-muted truncate">
+                <div className="text-[11px] tabular-nums text-muted truncate">
                   {stats.todo}/{stats.total} tugas
                 </div>
                 <div className="truncate font-display text-xs font-bold text-text">Perlu Dikerjakan</div>
@@ -302,7 +302,7 @@ export const WorkspaceOverview: React.FC<WorkspaceOverviewProps> = ({
                 <Clock className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono text-[11px] tabular-nums text-muted truncate">
+                <div className="text-[11px] tabular-nums text-muted truncate">
                   {stats.inProgress}/{stats.total} tugas
                 </div>
                 <div className="truncate font-display text-xs font-bold text-text">Sedang Berjalan</div>
@@ -317,7 +317,7 @@ export const WorkspaceOverview: React.FC<WorkspaceOverviewProps> = ({
                 <CheckCircle className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-mono text-[11px] tabular-nums text-muted truncate">
+                <div className="text-[11px] tabular-nums text-muted truncate">
                   {stats.done}/{stats.total} tugas
                 </div>
                 <div className="truncate font-display text-xs font-bold text-text">Selesai</div>

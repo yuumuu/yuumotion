@@ -170,7 +170,7 @@ export const WorkspaceBoardsGrid: React.FC<WorkspaceBoardsGridProps> = ({
                 </div>
 
                 <div className="mt-3 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-muted">
+                  <div className="flex items-center justify-between text-[11px] tabular-nums text-muted">
                     <span>
                       {board.columns.length} kolom • {cards.length} kartu
                     </span>

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Kanban, FileText, Sparkle, SquaresFour, Plus } from '@phosphor-icons/react';
 import { Dialog, Button, Input } from '../ui';
 import { cn } from '../../lib/cn';
