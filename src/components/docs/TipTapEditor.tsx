@@ -4,11 +4,13 @@ import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
-import Image from '@tiptap/extension-image';
-import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import { Table, TableRow } from '@tiptap/extension-table';
+import { CustomTableCell, CustomTableHeader } from './extensions/CustomTableCells';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import DragHandle from '@tiptap/extension-drag-handle-react';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import type { Board } from '../../types/board';
+import { hasActiveSession } from '../../lib/auth';
 import {
   TextB as Bold,
   TextItalic as Italic,
@@ -30,11 +32,19 @@ import { createSlashCommands, SlashCategory, SlashCommandItem } from './docSlash
 import { DocSlashMenu } from './DocSlashMenu';
 import { DocBubbleToolbar } from './DocBubbleToolbar';
 import { DocBlockMenu } from './DocBlockMenu';
+import { DocTableToolbar } from './DocTableToolbar';
+import { CalloutExtension } from './extensions/CalloutExtension';
+import { MermaidExtension } from './extensions/MermaidExtension';
+import { MathExtension } from './extensions/MathExtension';
+import { CodeBlockExtension } from './extensions/CodeBlockExtension';
+import { ResizableImageExtension } from './extensions/ResizableImageExtension';
 
 export type EditorSaveStatus = 'idle' | 'saving' | 'saved';
 
 interface TipTapEditorProps {
   content: string;
+  workspaceId?: string;
+  boards?: Board[];
   onChange: (html: string, json: Record<string, unknown>) => void;
   editable?: boolean;
   variant?: 'notion' | 'compact';
@@ -44,6 +54,8 @@ interface TipTapEditorProps {
 
 export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   content,
+  workspaceId,
+  boards = [],
   onChange,
   editable = true,
   variant = 'compact',
@@ -65,6 +77,10 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     node: ProseMirrorNode;
     pos: number;
   } | null>(null);
+  const [taskPickerOpen, setTaskPickerOpen] = useState(false);
+  const [taskSearchQuery, setTaskSearchQuery] = useState('');
+  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
+  const [linkUrlDraft, setLinkUrlDraft] = useState('https://');
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -87,24 +103,26 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     editable,
     extensions: [
       StarterKit.configure({
-        heading: { levels: [1, 2, 3] }
+        heading: { levels: [1, 2, 3] },
+        codeBlock: false
       }),
+      CodeBlockExtension,
       TaskList,
       TaskItem.configure({ nested: true }),
       Placeholder.configure({
         placeholder: "Ketik '/' untuk perintah blok Notion-style atau mulai menulis..."
       }),
-      Image.configure({
-        inline: true,
-        allowBase64: true
-      }),
+      ResizableImageExtension,
       Table.configure({ resizable: true }),
       TableRow,
-      TableHeader,
-      TableCell,
+      CustomTableHeader,
+      CustomTableCell,
       Details.configure({ persist: true }),
       DetailsSummary,
-      DetailsContent
+      DetailsContent,
+      CalloutExtension,
+      MermaidExtension,
+      MathExtension
     ],
     content: content || '<p></p>',
     onSelectionUpdate: ({ editor: currentEditor }) => {
@@ -123,8 +141,12 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       const top = Math.max(52, Math.min(start.top, end.top) - 10);
       setBubblePosition({ top, left });
     },
-    onBlur: () => {
-      setTimeout(() => setBubblePosition(null), 150);
+    onBlur: ({ editor: currentEditor }) => {
+      setTimeout(() => {
+        if (!currentEditor.isFocused) {
+          setBubblePosition(null);
+        }
+      }, 120);
     },
     onUpdate: ({ editor: currentEditor }) => {
       updateSaveStatus('saving');
@@ -217,6 +239,21 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       if (tag === 's') return `~~${inner}~~`;
       if (tag === 'code') return `\`${inner}\``;
       if (tag === 'pre') return `\`\`\`\n${inner}\n\`\`\`\n\n`;
+      if (tag === 'div' && el.getAttribute('data-type') === 'callout') {
+        const innerCallout = Array.from(el.childNodes)
+          .map((n) => (n.nodeType === Node.TEXT_NODE ? n.textContent || '' : convert(n as Element)))
+          .join('')
+          .trim();
+        return `> ${innerCallout.replace(/\n+/g, '\n> ')}\n\n`;
+      }
+      if (tag === 'div' && el.getAttribute('data-type') === 'mermaid-block') {
+        const code = el.getAttribute('data-code') || el.textContent || '';
+        return `\`\`\`mermaid\n${code.trim()}\n\`\`\`\n\n`;
+      }
+      if (tag === 'div' && el.getAttribute('data-type') === 'math-block') {
+        const formula = el.getAttribute('data-formula') || el.textContent || '';
+        return `$$\n${formula.trim()}\n$$\n\n`;
+      }
       if (tag === 'blockquote') return `> ${inner}\n\n`;
       if (tag === 'summary') return `**${inner}**\n\n`;
       if (tag === 'details') return `${inner}\n`;
@@ -243,10 +280,22 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
 
   const allCommands = useMemo(
     () =>
-      createSlashCommands(() => {
-        setShowSlashMenu(false);
-        fileInputRef.current?.click();
-      }),
+      createSlashCommands(
+        () => {
+          setShowSlashMenu(false);
+          fileInputRef.current?.click();
+        },
+        () => {
+          setShowSlashMenu(false);
+          setTaskSearchQuery('');
+          setTaskPickerOpen(true);
+        },
+        () => {
+          setShowSlashMenu(false);
+          setLinkUrlDraft('https://');
+          setLinkPickerOpen(true);
+        }
+      ),
     []
   );
 
@@ -295,18 +344,71 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     }
   };
 
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && editor) {
+  const compressImageToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
       const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
       reader.onload = () => {
-        const src = reader.result as string;
-        editor.chain().focus().setImage({ src, alt: file.name }).run();
-        setShowSlashMenu(false);
+        const rawUrl = reader.result as string;
+        const img = new window.Image();
+        img.onerror = () => resolve(rawUrl);
+        img.onload = () => {
+          const maxDim = 1280;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          const out = canvas.toDataURL('image/webp', 0.82);
+          resolve(out.length < rawUrl.length ? out : rawUrl);
+        };
+        img.src = rawUrl;
       };
       reader.readAsDataURL(file);
-    }
+    });
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     e.target.value = '';
+    if (!file || !editor) return;
+
+    updateSaveStatus('saving');
+    let finalSrc = '';
+
+    if (hasActiveSession()) {
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        if (workspaceId) form.append('workspaceId', workspaceId);
+        const res = await fetch('/api/uploads', {
+          method: 'POST',
+          credentials: 'include',
+          body: form
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { url?: string };
+          if (data.url) finalSrc = data.url;
+        }
+      } catch {
+        // Fallback ke data URL terkompresi jika server upload tidak tersedia
+      }
+    }
+
+    if (!finalSrc) {
+      finalSrc = await compressImageToDataUrl(file);
+    }
+
+    editor.chain().focus().setImage({ src: finalSrc, alt: file.name }).run();
+    onChange(editor.getHTML(), editor.getJSON() as Record<string, unknown>);
+    updateSaveStatus('saved');
+    setShowSlashMenu(false);
   };
 
   const handleAddBlockBelow = () => {
@@ -460,16 +562,15 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
           >
             <DownloadSimple className="h-3.5 w-3.5" />
           </button>
-          {saveStatus !== 'idle' && (
-            <span
-              className={cn(
-                'ml-auto pr-1.5 text-[10px] font-medium transition-opacity duration-300',
-                saveStatus === 'saving' ? 'text-muted animate-pulse' : 'text-status-done'
-              )}
-            >
-              {saveStatus === 'saving' ? 'Menyimpan...' : '✓ Tersimpan'}
-            </span>
-          )}
+          <span
+            title="Setiap perubahan otomatis tersimpan"
+            className={cn(
+              'ml-auto pr-1.5 text-[10px] font-medium transition-opacity duration-300',
+              saveStatus === 'saving' ? 'text-muted animate-pulse' : 'text-status-done'
+            )}
+          >
+            {saveStatus === 'saving' ? 'Auto-save • Menyimpan...' : '✓ Auto-save'}
+          </span>
         </div>
       )}
 
@@ -512,14 +613,143 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
         </DragHandle>
       )}
 
+      {isNotion && <DocTableToolbar editor={editor} />}
+
       <EditorContent
         editor={editor}
         className={cn(
           'max-w-none focus:outline-none min-h-[260px]',
+          isNotion && 'pb-40',
           isNotion && editable && 'pl-10 sm:pl-12',
           !editable && 'opacity-90 pointer-events-none'
         )}
       />
+
+      {taskPickerOpen && editable && (
+        <div
+          style={{ top: menuPosition.top, left: menuPosition.left }}
+          className="fixed z-[9999] w-80 rounded-2xl border border-border bg-surface p-2.5 shadow-card-hover space-y-2"
+        >
+          <div className="flex items-center justify-between text-xs font-semibold text-text">
+            <span>Tautkan Kartu Tugas</span>
+            <button
+              type="button"
+              onClick={() => setTaskPickerOpen(false)}
+              className="text-[11px] text-muted hover:text-text cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+          <input
+            type="text"
+            autoFocus
+            value={taskSearchQuery}
+            onChange={(e) => setTaskSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setTaskPickerOpen(false);
+            }}
+            placeholder="Cari berdasarkan judul kartu..."
+            className="w-full rounded-xl border border-border bg-bar/70 px-2.5 py-1.5 text-xs text-text placeholder:text-muted focus:border-project-accent focus:outline-none"
+          />
+          <div className="max-h-52 overflow-y-auto space-y-1">
+            {(() => {
+              const q = taskSearchQuery.trim().toLowerCase();
+              const matches = boards.flatMap((b) => {
+                const prefix = b.codePrefix || 'YUU';
+                return Object.values(b.cards || {})
+                  .filter((c) => !q || c.title.toLowerCase().includes(q))
+                  .map((c) => ({
+                    boardTitle: b.title,
+                    prefix,
+                    card: c,
+                    colTitle: b.columns.find((col) => col.id === c.columnId)?.title || ''
+                  }));
+              }).slice(0, 12);
+
+              if (matches.length === 0) {
+                return (
+                  <div className="py-4 text-center text-[11px] text-muted">
+                    Tidak ada kartu yang cocok.
+                  </div>
+                );
+              }
+              return matches.map(({ boardTitle, prefix, card, colTitle }) => {
+                const code = `${prefix}-${card.id.replace(/\D/g, '').slice(-3) || '101'}`;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => {
+                      editor?.chain().focus().insertContent(
+                        `<code>[${code}] ${card.title}</code> `
+                      ).run();
+                      setTaskPickerOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs hover:bg-hover cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-text">{card.title}</div>
+                      <div className="text-[10px] text-muted truncate">
+                        {boardTitle} • {colTitle}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-project-soft px-1.5 py-0.5 text-[10px] font-semibold text-project-solid">
+                      {code}
+                    </span>
+                  </button>
+                );
+              });
+            })()}
+          </div>
+        </div>
+      )}
+
+      {linkPickerOpen && editable && (
+        <form
+          style={{ top: menuPosition.top, left: menuPosition.left }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const safeUrl = linkUrlDraft.trim();
+            if (safeUrl && safeUrl !== 'https://') {
+              editor?.chain().focus().insertContent(
+                `<p><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a></p>`
+              ).run();
+            }
+            setLinkPickerOpen(false);
+          }}
+          className="fixed z-[9999] w-80 rounded-2xl border border-border bg-surface p-3 shadow-card-hover space-y-2"
+        >
+          <div className="flex items-center justify-between text-xs font-semibold text-text">
+            <span>Sisipkan Tautan Web</span>
+            <button
+              type="button"
+              onClick={() => setLinkPickerOpen(false)}
+              className="text-[11px] text-muted hover:text-text cursor-pointer"
+            >
+              Batal
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            <input
+              type="url"
+              autoFocus
+              value={linkUrlDraft}
+              onChange={(e) => setLinkUrlDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setLinkPickerOpen(false);
+              }}
+              placeholder="https://..."
+              className="flex-1 rounded-xl border border-border bg-bar/70 px-2.5 py-1.5 text-xs text-text focus:border-project-accent focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-project-solid px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+            >
+              Sisipkan
+            </button>
+          </div>
+        </form>
+      )}
 
       <DocBubbleToolbar editor={editor} position={bubblePosition} />
 

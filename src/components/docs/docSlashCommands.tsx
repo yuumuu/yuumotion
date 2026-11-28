@@ -45,7 +45,11 @@ export const deleteSlashQuery = (ed: ReturnType<typeof useEditor>) => {
   }
 };
 
-export function createSlashCommands(onPickImage: () => void): SlashCommandItem[] {
+export function createSlashCommands(
+  onPickImage: () => void,
+  onPickTask?: () => void,
+  onPickLink?: () => void
+): SlashCommandItem[] {
   return [
     {
       id: 'p',
@@ -186,9 +190,11 @@ export function createSlashCommands(onPickImage: () => void): SlashCommandItem[]
       icon: <Info className="h-4 w-4 text-project-accent" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<blockquote style="border: 1px solid var(--project-accent); background: var(--project-soft); border-radius: 12px; padding: 12px 16px;"><p><strong>Info:</strong> Tulis catatan informasi penting di sini...</p></blockquote>'
-        ).run();
+        ed?.chain().focus().insertContent({
+          type: 'callout',
+          attrs: { calloutType: 'info' },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Info: Tulis catatan informasi penting di sini...' }] }]
+        }).run();
       }
     },
     {
@@ -200,9 +206,11 @@ export function createSlashCommands(onPickImage: () => void): SlashCommandItem[]
       icon: <Lightbulb className="h-4 w-4 text-status-done" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<blockquote style="border: 1px solid var(--done); background: var(--done-bg); color: var(--done); border-radius: 12px; padding: 12px 16px;"><p><strong>Tips:</strong> Gunakan pintasan keyboard Cmd+K untuk navigasi cepat...</p></blockquote>'
-        ).run();
+        ed?.chain().focus().insertContent({
+          type: 'callout',
+          attrs: { calloutType: 'tips' },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Tips: Gunakan Cmd+K untuk navigasi cepat...' }] }]
+        }).run();
       }
     },
     {
@@ -214,9 +222,11 @@ export function createSlashCommands(onPickImage: () => void): SlashCommandItem[]
       icon: <AlertTriangle className="h-4 w-4 text-status-high" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<blockquote style="border: 1px solid var(--high); background: var(--high-bg); color: var(--high); border-radius: 12px; padding: 12px 16px;"><p><strong>Perhatian:</strong> Perubahan skema data ini memerlukan migrasi...</p></blockquote>'
-        ).run();
+        ed?.chain().focus().insertContent({
+          type: 'callout',
+          attrs: { calloutType: 'warning' },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Perhatian: Perubahan ini perlu dicek ulang...' }] }]
+        }).run();
       }
     },
     {
@@ -266,9 +276,12 @@ export function createSlashCommands(onPickImage: () => void): SlashCommandItem[]
       icon: <Workflow className="h-4 w-4" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<pre><code>graph TD\n  A[Mulai] --&gt; B(Proses Algoritma)\n  B --&gt; C{Kondisi Selesai?}\n  C --&gt;|Ya| D[Hasil Sukses]</code></pre>'
-        ).run();
+        ed?.chain().focus().insertContent({
+          type: 'mermaidBlock',
+          attrs: {
+            code: 'graph TD\n  A[Mulai] --> B(Proses)\n  B --> C{Selesai?}\n  C -->|Ya| D[Rilis]'
+          }
+        }).run();
       }
     },
     {
@@ -280,37 +293,36 @@ export function createSlashCommands(onPickImage: () => void): SlashCommandItem[]
       icon: <Sigma className="h-4 w-4" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<pre><code>f(x) = \\int_{-\\infty}^{\\infty} \\hat{f}(\\xi)\\,e^{2 \\pi i \\xi x} \\,d\\xi</code></pre>'
-        ).run();
+        ed?.chain().focus().insertContent({
+          type: 'mathBlock',
+          attrs: {
+            formula: 'f(x) = \\int_{-\\infty}^{\\infty} \\hat{f}(\\xi)\\,e^{2 \\pi i \\xi x}\\,d\\xi'
+          }
+        }).run();
       }
     },
     {
       id: 'task-mention',
       category: 'Embed',
-      title: 'Tautan Tugas (@YUU-xxx)',
-      description: 'Tautkan kartu tugas Kanban langsung di dokumen',
-      keywords: 'mention card kanban',
+      title: 'Tautan Tugas Kanban',
+      description: 'Cari & tautkan kartu tugas berdasarkan judul',
+      keywords: 'mention card kanban tugas',
       icon: <Bookmark className="h-4 w-4 text-project-accent" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<span style="background: var(--project-soft); color: var(--project-accent); padding: 2px 6px; border-radius: 6px; font-family: monospace; font-size: 12px; font-weight: 600;">@YUU-104 (In Progress)</span> '
-        ).run();
+        onPickTask?.();
       }
     },
     {
       id: 'share-link',
       category: 'Embed',
-      title: 'Web Bookmark / Link Card',
-      description: 'Kartu tautan web eksternal',
+      title: 'Web Bookmark / Link',
+      description: 'Sisipkan tautan web eksternal',
       keywords: 'url link web',
       icon: <Share2 className="h-4 w-4" />,
       run: (ed) => {
         deleteSlashQuery(ed);
-        ed?.chain().focus().insertContent(
-          '<p><a href="https://github.com" target="_blank" rel="noopener noreferrer">https://github.com</a></p>'
-        ).run();
+        onPickLink?.();
       }
     }
   ];

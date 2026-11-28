@@ -122,18 +122,32 @@
 
 .ProseMirror ul:not([data-type="taskList"]) {
   list-style-type: disc;
-  padding-left: 1.4rem;
+  padding-left: 1.5rem;
   margin: 0.45rem 0;
+}
+
+.ProseMirror ul:not([data-type="taskList"]) ul {
+  list-style-type: circle;
+  margin: 0.2rem 0;
 }
 
 .ProseMirror ol {
   list-style-type: decimal;
-  padding-left: 1.4rem;
+  padding-left: 1.5rem;
   margin: 0.45rem 0;
 }
 
-.ProseMirror li {
+.ProseMirror ol ol {
+  list-style-type: lower-alpha;
   margin: 0.2rem 0;
+}
+
+.ProseMirror li {
+  margin: 0.18rem 0;
+}
+
+.ProseMirror li > p {
+  margin: 0.1rem 0;
 }
 
 .ProseMirror a {
@@ -249,24 +263,49 @@
 
 .ProseMirror ul[data-type="taskList"] {
   list-style: none;
-  padding: 0;
+  padding-left: 0.2rem;
+  margin: 0.45rem 0;
+}
+
+.ProseMirror ul[data-type="taskList"] ul[data-type="taskList"] {
+  padding-left: 1.5rem;
+  margin: 0.2rem 0;
 }
 
 .ProseMirror ul[data-type="taskList"] li {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  margin: 0.25rem 0;
 }
 
 .ProseMirror ul[data-type="taskList"] li > label {
   flex: 0 0 auto;
   user-select: none;
-  margin-top: 0.2rem;
+  margin-top: 0.24rem;
+  display: flex;
+  align-items: center;
+}
+
+.ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  width: 0.95rem;
+  height: 0.95rem;
+  accent-color: var(--project-solid);
+  cursor: pointer;
 }
 
 .ProseMirror ul[data-type="taskList"] li > div {
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ProseMirror ul[data-type="taskList"] li > div > p {
+  margin: 0.08rem 0;
+}
+
+.ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div > p {
+  opacity: 0.65;
+  text-decoration: line-through;
 }
 
 .ProseMirror blockquote {
@@ -276,6 +315,33 @@
   margin-right: 0;
   font-style: italic;
   color: var(--muted);
+}
+
+.ProseMirror div[data-type='callout'] {
+  border: 1px solid var(--project-accent);
+  background: var(--project-soft);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0.65rem 0;
+}
+
+.ProseMirror div[data-type='callout'][data-callout-type='tips'] {
+  border-color: var(--done);
+  background: var(--done-bg);
+}
+
+.ProseMirror div[data-type='callout'][data-callout-type='warning'] {
+  border-color: var(--high);
+  background: var(--high-bg);
+}
+
+.ProseMirror div[data-type='callout'][data-callout-type='danger'] {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.ProseMirror div[data-type='callout'] p:last-child {
+  margin-bottom: 0;
 }
 
 .ProseMirror pre {
@@ -332,6 +398,98 @@
   background: color-mix(in srgb, var(--project-accent) 14%, transparent);
   pointer-events: none;
 }
+
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background-color: var(--project-solid);
+  pointer-events: none;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* Syntax highlighting tokens & caret visibility for CodeBlockExtension */
+.yuu-code-dark pre,
+.yuu-code-dark pre code {
+  color: #f1f5f9 !important;
+  caret-color: #60a5fa !important;
+}
+
+.yuu-code-dark pre ::selection {
+  background: rgba(96, 165, 250, 0.35);
+}
+
+.yuu-code-light pre,
+.yuu-code-light pre code {
+  color: #0f172a !important;
+  caret-color: #2563eb !important;
+}
+
+.yuu-code-dark .hljs-comment,
+.yuu-code-dark .hljs-quote { color: #94a3b8; font-style: italic; }
+.yuu-code-dark .hljs-keyword,
+.yuu-code-dark .hljs-selector-tag,
+.yuu-code-dark .hljs-doctag { color: #c084fc; }
+.yuu-code-dark .hljs-string,
+.yuu-code-dark .hljs-attr,
+.yuu-code-dark .hljs-addition { color: #86efac; }
+.yuu-code-dark .hljs-number,
+.yuu-code-dark .hljs-literal,
+.yuu-code-dark .hljs-symbol { color: #fbbf24; }
+.yuu-code-dark .hljs-title,
+.yuu-code-dark .hljs-function,
+.yuu-code-dark .hljs-name { color: #60a5fa; }
+.yuu-code-dark .hljs-built_in,
+.yuu-code-dark .hljs-type,
+.yuu-code-dark .hljs-class { color: #38bdf8; }
+.yuu-code-dark .hljs-variable,
+.yuu-code-dark .hljs-template-variable,
+.yuu-code-dark .hljs-property,
+.yuu-code-dark .hljs-params { color: #e2e8f0; }
+.yuu-code-dark .hljs-tag,
+.yuu-code-dark .hljs-operator,
+.yuu-code-dark .hljs-punctuation,
+.yuu-code-dark .hljs-meta { color: #cbd5e1; }
+.yuu-code-dark .hljs-deletion,
+.yuu-code-dark .hljs-regexp { color: #fda4af; }
+
+.yuu-code-light .hljs-comment,
+.yuu-code-light .hljs-quote { color: #64748b; font-style: italic; }
+.yuu-code-light .hljs-keyword,
+.yuu-code-light .hljs-selector-tag,
+.yuu-code-light .hljs-doctag { color: #7c3aed; }
+.yuu-code-light .hljs-string,
+.yuu-code-light .hljs-attr,
+.yuu-code-light .hljs-addition { color: #15803d; }
+.yuu-code-light .hljs-number,
+.yuu-code-light .hljs-literal,
+.yuu-code-light .hljs-symbol { color: #b45309; }
+.yuu-code-light .hljs-title,
+.yuu-code-light .hljs-function,
+.yuu-code-light .hljs-name { color: #2563eb; }
+.yuu-code-light .hljs-built_in,
+.yuu-code-light .hljs-type,
+.yuu-code-light .hljs-class { color: #0284c7; }
+.yuu-code-light .hljs-variable,
+.yuu-code-light .hljs-template-variable,
+.yuu-code-light .hljs-property,
+.yuu-code-light .hljs-params { color: #1e293b; }
+.yuu-code-light .hljs-tag,
+.yuu-code-light .hljs-operator,
+.yuu-code-light .hljs-punctuation,
+.yuu-code-light .hljs-meta { color: #475569; }
+.yuu-code-light .hljs-deletion,
+.yuu-code-light .hljs-regexp { color: #be123c; }
 
 @keyframes yuu-hero-drift {
   0%, 100% {
