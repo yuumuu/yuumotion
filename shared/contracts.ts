@@ -84,10 +84,30 @@ export interface Board {
   id: string;
   workspaceId?: string;
   title: string;
+  codePrefix?: string;
   columns: Column[];
   cards: Record<string, Card>;
   updatedAt: number;
   shareToken?: string;
+}
+
+export interface PageRevision {
+  id: string;
+  title: string;
+  contentHtml: string;
+  savedAt: number;
+  savedBy: string;
+}
+
+export interface PageComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar?: string;
+  content: string;
+  createdAt: number;
+  resolved?: boolean;
+  parentCommentId?: string;
 }
 
 export interface NotionPage {
@@ -99,6 +119,9 @@ export interface NotionPage {
   contentHtml: string;
   contentJson?: Record<string, unknown>;
   parentId?: string;
+  deletedAt?: number;
+  revisions?: PageRevision[];
+  comments?: PageComment[];
   createdAt: number;
   updatedAt: number;
   shareToken?: string;

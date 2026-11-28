@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, Column, WorkspaceMember } from '../../types/board';
 import { KanbanCard } from './KanbanCard';
 import { Plus, DotsThree, Trash, Warning, Gauge } from '@phosphor-icons/react';
@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn';
 interface KanbanColumnProps {
   column: Column;
   cards: Card[];
+  codePrefix?: string;
   members?: WorkspaceMember[];
   onCardClick: (card: Card) => void;
   onAddCard: (columnId: string, title: string) => void;
@@ -18,6 +19,7 @@ interface KanbanColumnProps {
   draggingCardId?: string | null;
   draggingCardHeight?: number;
   isDropTarget?: boolean;
+  dropIndex?: number | null;
   isColumnDragging?: boolean;
   isColumnDropTarget?: boolean;
   onColumnPointerDown?: (column: Column, e: React.PointerEvent<HTMLElement>) => void;
@@ -34,6 +36,7 @@ interface KanbanColumnProps {
 export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   column,
   cards,
+  codePrefix,
   members,
   onCardClick,
   onAddCard,
@@ -44,6 +47,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   draggingCardId,
   draggingCardHeight,
   isDropTarget,
+  dropIndex,
   isColumnDragging,
   isColumnDropTarget,
   onColumnPointerDown,
@@ -185,33 +189,41 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
 
       {/* Cards List Stack */}
       <div className="flex flex-1 flex-col gap-[var(--space-card-gap)] overflow-y-auto pr-1 pb-4">
-        {cards.map((card) => {
+        {cards.map((card, idx) => {
           const assigneeAvatars = (card.assignees || [])
             .map((id) => members?.find((m) => m.id === id))
             .filter(Boolean)
             .map((m) => m!.avatar || m!.name.slice(0, 2).toUpperCase());
 
           return (
-            <KanbanCard
-              key={card.id}
-              card={card}
-              isDoneColumn={isDoneColumn}
-              isOriginPlaceholder={draggingCardId === card.id}
-              placeholderHeight={draggingCardHeight}
-              isKeyboardDragging={keyboardDragCardId === card.id}
-              assigneeAvatars={assigneeAvatars}
-              onRenameCard={onRenameCard}
-              onClick={() => {
-                if (!draggingCardId) onCardClick(card);
-              }}
-              onPointerDown={(e) => onCardPointerDown(card, column.id, e)}
-              onQuickComplete={onQuickComplete}
-              onKeyboardDragToggle={() => onKeyboardDragToggle(card, column.id)}
-              onKeyboardMove={(dir) => onKeyboardMove(card, dir)}
-              onKeyboardCancel={onKeyboardCancel}
-            />
+            <React.Fragment key={card.id}>
+              {dropIndex === idx && (
+                <div className="h-0.5 w-full rounded-full bg-project-solid shadow-xs my-0.5" />
+              )}
+              <KanbanCard
+                card={card}
+                codePrefix={codePrefix}
+                isDoneColumn={isDoneColumn}
+                isOriginPlaceholder={draggingCardId === card.id}
+                placeholderHeight={draggingCardHeight}
+                isKeyboardDragging={keyboardDragCardId === card.id}
+                assigneeAvatars={assigneeAvatars}
+                onRenameCard={onRenameCard}
+                onClick={() => {
+                  if (!draggingCardId) onCardClick(card);
+                }}
+                onPointerDown={(e) => onCardPointerDown(card, column.id, e)}
+                onQuickComplete={onQuickComplete}
+                onKeyboardDragToggle={() => onKeyboardDragToggle(card, column.id)}
+                onKeyboardMove={(dir) => onKeyboardMove(card, dir)}
+                onKeyboardCancel={onKeyboardCancel}
+              />
+            </React.Fragment>
           );
         })}
+        {dropIndex === cards.length && (
+          <div className="h-0.5 w-full rounded-full bg-project-solid shadow-xs my-0.5" />
+        )}
 
         {/* Drop Target Placeholder (Zero Layout Shift) */}
         {isDropTarget && (

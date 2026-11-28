@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Board, Card } from '../../types/board';
 import { CaretLeft, CaretRight, CalendarBlank as CalendarIcon } from '@phosphor-icons/react';
 import { TAG_COLORS } from '../../lib/constants';
@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn';
 interface CalendarViewProps {
   board: Board;
   searchQuery: string;
+  readOnly?: boolean;
   onCardClick: (card: Card) => void;
   onAddCardOnDate: (columnId: string, title: string, dueDate: string) => void;
   onUpdateCard?: (updated: Card) => void;
@@ -30,6 +31,7 @@ function diffDaysYMD(fromYMD: string, toYMD: string): number {
 export const CalendarView: React.FC<CalendarViewProps> = ({
   board,
   searchQuery,
+  readOnly = false,
   onCardClick,
   onAddCardOnDate,
   onUpdateCard
@@ -63,6 +65,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   const getCardsForDate = (dateStr: string) => {
     return filteredCards.filter((card) => {
+      if (card.startDate && card.dueDate) {
+        const minDate = card.startDate <= card.dueDate ? card.startDate : card.dueDate;
+        const maxDate = card.startDate <= card.dueDate ? card.dueDate : card.startDate;
+        return dateStr >= minDate && dateStr <= maxDate;
+      }
       const targetDate = card.dueDate || card.startDate;
       return targetDate === dateStr;
     });
@@ -149,7 +156,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           return (
             <div
               key={day}
-              onClick={() => setPromptDate(dateStr)}
+              onClick={() => {
+                if (!readOnly) setPromptDate(dateStr);
+              }}
               onDragOver={(e) => {
                 if (!dragInfo) return;
                 e.preventDefault();
@@ -212,7 +221,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       )}
                       title={`${card.title} (Seret untuk pindah tanggal)`}
                     >
-                      {card.title}
+                      {card.startDate && card.dueDate && card.startDate !== card.dueDate
+                        ? dateStr === card.startDate
+                          ? `▶ ${card.title}`
+                          : dateStr === card.dueDate
+                            ? `◀ ${card.title}`
+                            : `• ${card.title}`
+                        : card.title}
                     </div>
                   );
                 })}

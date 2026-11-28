@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Card, Column, PriorityLevel, CardTag, CardAttachment, CardActivity, WorkspaceMember, ChecklistItem } from '../../types/board';
 import { INITIAL_TAGS } from '../../lib/constants';
 import { TipTapEditor } from '../docs/TipTapEditor';
@@ -83,7 +83,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
 
   const coverInputRef = useRef<HTMLInputElement>(null);
 
-  const formattedCode = `YUU-${card.id.replace(/\D/g, '').slice(-3) || '101'}`;
+  const formattedCode = `${card.id.startsWith('card-') ? 'TASK' : 'YUU'}-${card.id.replace(/\D/g, '').slice(-3) || '101'}`;
 
   const syncChanges = (partial: Partial<Card>) => {
     const updated: Card = {

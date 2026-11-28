@@ -1,10 +1,11 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Card } from '../../types/board';
 import { CalendarBlank, Paperclip, Check, CheckSquare, Lock, ArrowsClockwise } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
 
 interface KanbanCardProps {
   card: Card;
+  codePrefix?: string;
   onClick: () => void;
   onPointerDown?: (e: React.PointerEvent<HTMLElement>) => void;
   onQuickComplete?: (card: Card) => void;
@@ -63,6 +64,7 @@ function getCardPastelGradient(card: Card): { container: string; bar: string } {
 
 export const KanbanCard: React.FC<KanbanCardProps> = ({
   card,
+  codePrefix = 'YUU',
   onClick,
   onPointerDown,
   onQuickComplete,
@@ -95,7 +97,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
   const progressPct = totalChecklist > 0 ? Math.round((completedChecklist / totalChecklist) * 100) : 0;
   const isAllDone = isDoneColumn || (totalChecklist > 0 && completedChecklist === totalChecklist);
 
-  const formattedCode = `YUU-${card.id.replace(/\D/g, '').slice(-3) || '101'}`;
+  const formattedCode = `${codePrefix}-${card.id.replace(/\D/g, '').slice(-3) || '101'}`;
   const priority = priorityConfig[card.priority] || priorityConfig.low;
   const pastel = getCardPastelGradient(card);
 
@@ -103,6 +105,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
 
   return (
     <article
+      data-card-id={!isFloatingClone ? card.id : undefined}
       role="button"
       tabIndex={isFloatingClone ? -1 : 0}
       aria-label={`Kartu ${formattedCode}: ${card.title}. Prioritas: ${card.priority}.`}

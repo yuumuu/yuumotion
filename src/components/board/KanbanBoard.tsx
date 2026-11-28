@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Board, Card, WorkspaceMember } from '../../types/board';
 import { KanbanColumn } from './KanbanColumn';
 import { KanbanCard } from './KanbanCard';
@@ -16,7 +16,7 @@ interface KanbanBoardProps {
   onDeleteColumn: (columnId: string) => void;
   onReorderColumns?: (columnId: string, targetIndex: number) => void;
   onUpdateWipLimit?: (columnId: string, wipLimit?: number) => void;
-  onDropCard: (cardId: string, targetColumnId: string) => void;
+  onDropCard: (cardId: string, targetColumnId: string, targetIndex?: number) => void;
 }
 
 interface PointerDragState {
@@ -34,6 +34,7 @@ interface PointerDragState {
   tilt: number;
   isDragging: boolean;
   hoverColumnId: string | null;
+  hoverTargetIndex: number | null;
 }
 
 const PRESET_COLORS = ['#6366F1', '#EC4899', '#0EA5E9', '#10B981', '#F59E0B', '#8B5CF6'];
@@ -82,6 +83,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || isEditable || e.metaKey || e.ctrlKey || e.altKey) {
         return;
       }
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
         const targetColId = hoveredColumnId || sortedColumns[0]?.id || null;
@@ -144,10 +146,33 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         : 0;
 
       let hoverColId: string | null = prev.hoverColumnId;
+      let hoverTargetIndex: number | null = prev.hoverTargetIndex;
       if (isNowDragging) {
         const els = document.elementsFromPoint(e.clientX, e.clientY);
         const colEl = els.find((el) => el.hasAttribute('data-column-id'));
         hoverColId = colEl ? colEl.getAttribute('data-column-id') : null;
+
+        if (hoverColId) {
+          const colCards = Object.values(board.cards)
+            .filter((c) => c.columnId === hoverColId)
+            .sort((a, b) => a.order - b.order);
+          const cardEl = els.find(
+            (el) => el.hasAttribute('data-card-id') && el.getAttribute('data-card-id') !== prev.card.id
+          ) as HTMLElement | undefined;
+
+          if (cardEl) {
+            const hoveredCardId = cardEl.getAttribute('data-card-id');
+            const idx = colCards.findIndex((c) => c.id === hoveredCardId);
+            if (idx !== -1) {
+              const rect = cardEl.getBoundingClientRect();
+              hoverTargetIndex = e.clientY < rect.top + rect.height / 2 ? idx : idx + 1;
+            }
+          } else {
+            hoverTargetIndex = colCards.length;
+          }
+        } else {
+          hoverTargetIndex = null;
+        }
       }
 
       setDragState({
@@ -157,14 +182,17 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         lastX: e.clientX,
         tilt: targetTilt,
         isDragging: isNowDragging,
-        hoverColumnId: hoverColId
+        hoverColumnId: hoverColId,
+        hoverTargetIndex
       });
     };
 
     const handlePointerUp = () => {
       const current = dragStateRef.current;
-      if (current && current.isDragging && current.hoverColumnId && current.hoverColumnId !== current.originColumnId) {
-        onDropCard(current.card.id, current.hoverColumnId);
+      if (current && current.isDragging && current.hoverColumnId) {
+        if (current.hoverColumnId !== current.originColumnId || current.hoverTargetIndex !== null) {
+          onDropCard(current.card.id, current.hoverColumnId, current.hoverTargetIndex ?? undefined);
+        }
       }
       setDragState(null);
     };
@@ -198,7 +226,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       height: rect.height,
       tilt: 1.8,
       isDragging: false,
-      hoverColumnId: columnId
+      hoverColumnId: columnId,
+      hoverTargetIndex: null
     });
   };
 
@@ -273,6 +302,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           <KanbanColumn
             column={col}
             cards={getFilteredCards(col.id)}
+            codePrefix={board.codePrefix}
             members={members}
             onCardClick={onCardClick}
             onAddCard={onAddCard}
@@ -286,6 +316,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               Boolean(dragState?.isDragging) &&
               dragState?.hoverColumnId === col.id &&
               dragState?.originColumnId !== col.id
+            }
+            dropIndex={
+              dragState?.isDragging && dragState?.hoverColumnId === col.id
+                ? dragState.hoverTargetIndex
+                : null
             }
             isColumnDragging={Boolean(colDragState?.isDragging && colDragState.columnId === col.id)}
             isColumnDropTarget={

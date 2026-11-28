@@ -36,13 +36,18 @@ export function useBoardCardCrud({
   setActiveTarget,
   syncManagerRef
 }: UseBoardCardCrudParams) {
-  const handleAddBoard = (title: string) => {
+  const handleAddBoard = (title: string, codePrefix?: string) => {
     if (!canEdit) return;
+
+    const cleanPrefix = (codePrefix || title.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4) || 'YUU')
+      .toUpperCase()
+      .slice(0, 6);
 
     const newBoard: Board = {
       id: `board-${Date.now()}`,
       workspaceId: activeWorkspaceId,
       title,
+      codePrefix: cleanPrefix,
       columns: INITIAL_BOARD.columns.map((c) => ({ ...c, updatedAt: Date.now() })),
       cards: {},
       updatedAt: Date.now()
@@ -230,27 +235,86 @@ export function useBoardCardCrud({
     toast.success(`Sub-tugas "${item.text}" dijadikan kartu baru.`);
   };
 
-  const handleDropCard = (cardId: string, targetColumnId: string) => {
+  const handleDropCard = (cardId: string, targetColumnId: string, targetIndex?: number) => {
     if (!canEdit) return;
 
     const card = activeBoard.cards[cardId];
-    if (!card || card.columnId === targetColumnId) return;
+    if (!card) return;
 
-    const targetOrder = Object.values(activeBoard.cards).filter((c) => c.columnId === targetColumnId).length;
+    const isSameColumn = card.columnId === targetColumnId;
+    if (isSameColumn && targetIndex === undefined) return;
+
+    const targetCards = Object.values(activeBoard.cards)
+      .filter((c) => c.columnId === targetColumnId && c.id !== cardId)
+      .sort((a, b) => a.order - b.order);
+
+    const insertAt =
+      targetIndex !== undefined
+        ? Math.max(0, Math.min(targetIndex, targetCards.length))
+        : targetCards.length;
+
+    if (isSameColumn) {
+      const currentCards = Object.values(activeBoard.cards)
+        .filter((c) => c.columnId === targetColumnId)
+        .sort((a, b) => a.order - b.order);
+      const oldIdx = currentCards.findIndex((c) => c.id === cardId);
+      const adjustedIdx = oldIdx !== -1 && insertAt > oldIdx ? insertAt - 1 : insertAt;
+      if (oldIdx === adjustedIdx) return;
+
+      const reordered = [...targetCards];
+      reordered.splice(adjustedIdx, 0, { ...card, updatedAt: Date.now() });
+
+      const nextCards = { ...activeBoard.cards };
+      reordered.forEach((c, idx) => {
+        nextCards[c.id] = { ...c, order: idx };
+      });
+
+      handleUpdateActiveBoard((prev) => ({
+        ...prev,
+        updatedAt: Date.now(),
+        cards: nextCards
+      }));
+
+      syncManagerRef.current?.broadcast({
+        type: 'CARD_MOVE',
+        cardId,
+        targetColumnId,
+        targetOrder: adjustedIdx,
+        senderId: currentUser.id,
+        updatedAt: Date.now()
+      });
+      return;
+    }
+
     const updatedCard: Card = {
       ...card,
       columnId: targetColumnId,
-      order: targetOrder,
+      order: insertAt,
       updatedAt: Date.now()
     };
+
+    const nextCards = { ...activeBoard.cards };
+    const originRemaining = Object.values(activeBoard.cards)
+      .filter((c) => c.columnId === card.columnId && c.id !== cardId)
+      .sort((a, b) => a.order - b.order);
+    originRemaining.forEach((c, idx) => {
+      nextCards[c.id] = { ...c, order: idx };
+    });
+
+    const nextTargetList = [...targetCards];
+    nextTargetList.splice(insertAt, 0, updatedCard);
+    nextTargetList.forEach((c, idx) => {
+      nextCards[c.id] = { ...c, order: idx };
+    });
 
     handleUpdateActiveBoard((prev) => ({
       ...prev,
       updatedAt: Date.now(),
-      cards: { ...prev.cards, [cardId]: updatedCard }
+      cards: nextCards
     }));
 
     const targetCol = activeBoard.columns.find((c) => c.id === targetColumnId);
+    const targetOrder = insertAt;
     const isDoneCol = Boolean(
       targetCol &&
         (targetCol.title.toLowerCase().includes('done') ||

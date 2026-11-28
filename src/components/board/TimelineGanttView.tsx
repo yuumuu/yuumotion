@@ -1,8 +1,8 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Board, Card } from '../../types/board';
-import { Clock } from '@phosphor-icons/react';
+import { Clock, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { TAG_COLORS } from '../../lib/constants';
-import { toast } from '../ui';
+import { Button, toast } from '../ui';
 import { cn } from '../../lib/cn';
 
 interface TimelineGanttViewProps {
@@ -35,13 +35,19 @@ function formatYMD(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+function parseYMD(ymd: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
 export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
   board,
   searchQuery,
   onCardClick,
   onUpdateCard
 }) => {
-  const [timelineSpan] = useState(21);
+  const [timelineSpan, setTimelineSpan] = useState<14 | 21 | 30>(21);
+  const [dayOffset, setDayOffset] = useState(0);
   const [dragState, setDragState] = useState<TimelineDragState | null>(null);
   const dragRef = useRef<TimelineDragState | null>(null);
   dragRef.current = dragState;
@@ -50,7 +56,8 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
   resizeRef.current = resizeState;
 
   const baseDate = new Date();
-  baseDate.setDate(baseDate.getDate() - 3);
+  baseDate.setHours(0, 0, 0, 0);
+  baseDate.setDate(baseDate.getDate() - 3 + dayOffset);
 
   const timelineDays: Date[] = [];
   for (let i = 0; i < timelineSpan; i++) {
@@ -74,8 +81,10 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
   };
 
   const calculateCardPosition = (card: Card, extraStartDays = 0, extraEndDays = 0) => {
-    const baseStart = card.startDate ? new Date(card.startDate) : new Date(card.updatedAt);
-    const baseDue = card.dueDate ? new Date(card.dueDate) : new Date(baseStart.getTime() + 1000 * 60 * 60 * 24 * 3);
+    const baseStart = card.startDate ? parseYMD(card.startDate) : new Date(card.updatedAt);
+    const baseDue = card.dueDate
+      ? parseYMD(card.dueDate)
+      : new Date(baseStart.getTime() + 1000 * 60 * 60 * 24 * 3);
 
     let startDate = new Date(baseStart);
     startDate.setDate(baseStart.getDate() + extraStartDays);
@@ -115,10 +124,10 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
           onCardClick(current.card);
         } else if (current.deltaDays !== 0 && onUpdateCard) {
           const origStart = current.card.startDate
-            ? new Date(current.card.startDate)
+            ? parseYMD(current.card.startDate)
             : new Date(current.card.updatedAt);
           const origDue = current.card.dueDate
-            ? new Date(current.card.dueDate)
+            ? parseYMD(current.card.dueDate)
             : new Date(origStart.getTime() + 1000 * 60 * 60 * 24 * 3);
 
           const nextStart = new Date(origStart);
@@ -164,10 +173,10 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
       const current = resizeRef.current;
       if (current && current.deltaDays !== 0 && onUpdateCard) {
         const origStart = current.card.startDate
-          ? new Date(current.card.startDate)
+          ? parseYMD(current.card.startDate)
           : new Date(current.card.updatedAt);
         const origDue = current.card.dueDate
-          ? new Date(current.card.dueDate)
+          ? parseYMD(current.card.dueDate)
           : new Date(origStart.getTime() + 1000 * 60 * 60 * 24 * 3);
 
         let nextStart = new Date(origStart);
@@ -203,15 +212,53 @@ export const TimelineGanttView: React.FC<TimelineGanttViewProps> = ({
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden bg-bg p-4 sm:p-5 select-none">
-      <div className="mb-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
           <Clock className="h-4 w-4 text-project-solid" />
           <h2 className="font-display text-base font-bold tracking-tight text-text">
             Timeline &amp; Gantt Roadmap
           </h2>
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-0.5">
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setDayOffset((d) => d - 7)}
+              title="Geser 1 pekan ke belakang"
+            >
+              <CaretLeft className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="ghost" size="xs" onClick={() => setDayOffset(0)}>
+              Hari Ini
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setDayOffset((d) => d + 7)}
+              title="Geser 1 pekan ke depan"
+            >
+              <CaretRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+          <div className="flex items-center gap-0.5 rounded-xl border border-border bg-surface p-0.5 text-[11px]">
+            {([14, 21, 30] as const).map((span) => (
+              <button
+                key={span}
+                type="button"
+                onClick={() => setTimelineSpan(span)}
+                className={cn(
+                  'rounded-lg px-2 py-0.5 font-medium cursor-pointer transition-colors',
+                  timelineSpan === span
+                    ? 'bg-project-soft text-project-solid'
+                    : 'text-muted hover:text-text'
+                )}
+              >
+                {span}H
+              </button>
+            ))}
+          </div>
         </div>
         <div className="text-xs text-muted tabular-nums">
-          Geser bar tugas untuk ubah tanggal â€¢ Periode 3 Pekan
+          Geser bar untuk pindah jadwal • Tarik tepi untuk ubah durasi
         </div>
       </div>
 
