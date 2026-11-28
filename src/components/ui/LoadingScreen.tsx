@@ -36,7 +36,195 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ label = 'Memuat Yu
   );
 };
 
-export const WorkspaceSkeleton: React.FC = () => {
+export type WorkspaceSkeletonVariant =
+  | 'board'
+  | 'workspace'
+  | 'page'
+  | 'calendar'
+  | 'timeline'
+  | 'table';
+
+interface WorkspaceSkeletonProps {
+  variant?: WorkspaceSkeletonVariant;
+}
+
+export const WorkspaceSkeleton: React.FC<WorkspaceSkeletonProps> = ({ variant = 'board' }) => {
+  if (variant === 'page') {
+    return (
+      <div className="flex h-full w-full justify-center gap-6 overflow-hidden bg-bg px-6 py-8">
+        <div className="w-full max-w-[740px] space-y-5">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-12 w-12 rounded-2xl" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-7 w-24 rounded-lg" />
+              <Skeleton className="h-7 w-20 rounded-lg" />
+              <Skeleton className="h-7 w-20 rounded-lg" />
+            </div>
+          </div>
+          <div className="space-y-2.5">
+            <Skeleton className="h-9 w-2/3 rounded-xl" />
+            <Skeleton className="h-3 w-36" />
+          </div>
+          <div className="space-y-3 pt-4">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-11/12" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        </div>
+        <div className="hidden xl:flex w-52 shrink-0 flex-col gap-2.5 pt-2">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="h-3 w-32 ml-3" />
+          <Skeleton className="h-3 w-36" />
+          <Skeleton className="h-3 w-28 ml-3" />
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'workspace') {
+    return (
+      <div className="flex h-full w-full flex-col gap-5 overflow-hidden bg-bg p-6">
+        <div className="flex items-center justify-between rounded-2xl border border-border bg-surface/80 p-5">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="h-12 w-12 rounded-2xl" />
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-3 w-64" />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-24 rounded-xl" />
+            <Skeleton className="h-8 w-28 rounded-xl" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-14 w-full rounded-xl" />
+            </div>
+          ))}
+        </div>
+
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-32 w-full rounded-xl" />
+          </div>
+          <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+            <Skeleton className="h-4 w-36" />
+            {[0, 1, 2, 3].map((row) => (
+              <Skeleton key={row} className="h-7 w-full rounded-lg" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'calendar') {
+    return (
+      <div className="flex h-full w-full flex-col gap-3.5 overflow-hidden bg-bg p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-7 w-28 rounded-xl" />
+          </div>
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <div className="grid flex-1 grid-cols-7 gap-px overflow-hidden rounded-2xl border border-border bg-border">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div key={`h-${i}`} className="bg-bar py-2.5 px-3">
+              <Skeleton className="mx-auto h-3 w-8" />
+            </div>
+          ))}
+          {Array.from({ length: 28 }).map((_, i) => (
+            <div key={`c-${i}`} className="bg-surface p-2 space-y-1.5">
+              <Skeleton className="h-4 w-4 rounded-full" />
+              {i % 3 === 0 && <Skeleton className="h-4 w-full rounded-md" />}
+              {i % 5 === 0 && <Skeleton className="h-4 w-4/5 rounded-md" />}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'timeline') {
+    return (
+      <div className="flex h-full w-full flex-col gap-3.5 overflow-hidden bg-bg p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-7 w-28 rounded-xl" />
+            <Skeleton className="h-7 w-24 rounded-xl" />
+          </div>
+          <Skeleton className="h-4 w-52" />
+        </div>
+        <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+          <div className="flex border-b border-border bg-bar px-4 py-3 gap-4">
+            <Skeleton className="h-4 w-56 shrink-0" />
+            <Skeleton className="h-4 flex-1" />
+          </div>
+          <div className="flex-1 divide-y divide-border/50 p-3 space-y-3">
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <div key={row} className="flex items-center gap-4 pt-2">
+                <Skeleton className="h-4 w-56 shrink-0" />
+                <div
+                  className="flex-1"
+                >
+                  <div
+                    style={{
+                      width: `${28 + ((row * 17) % 35)}%`,
+                      marginLeft: `${(row * 13) % 45}%`
+                    }}
+                  >
+                    <Skeleton className="h-6 w-full rounded-lg" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'table') {
+    return (
+      <div className="flex h-full w-full flex-col gap-3.5 overflow-hidden bg-bg p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-5 w-44" />
+            <Skeleton className="h-5 w-20 rounded-full" />
+          </div>
+          <Skeleton className="h-3.5 w-52" />
+        </div>
+        <div className="flex-1 overflow-hidden rounded-2xl border border-border bg-surface p-3 space-y-2.5">
+          <div className="grid grid-cols-6 gap-3 border-b border-border pb-2.5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-4 w-full" />
+            ))}
+          </div>
+          {Array.from({ length: 7 }).map((_, r) => (
+            <div key={r} className="grid grid-cols-6 gap-3 py-1.5">
+              {Array.from({ length: 6 }).map((_, c) => (
+                <Skeleton key={c} className="h-6 w-full rounded-lg" />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full w-full flex-col gap-4 p-5 bg-bg">
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface/70 p-4">

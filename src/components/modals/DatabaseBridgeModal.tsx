@@ -18,7 +18,7 @@ export const DatabaseBridgeModal: React.FC<DatabaseBridgeModalProps> = ({
   onClose
 }) => {
   const [endpoint, setEndpoint] = useState(config.endpoint);
-  const [target, setTarget] = useState<'mysql' | 'sqlite' | 'wasmer-edge'>(config.target);
+  const [target, setTarget] = useState<'mysql' | 'tidb' | 'sqlite' | 'wasmer-edge'>(config.target);
   const [enabled, setEnabled] = useState(config.enabled);
   const [isSyncing, setIsSyncing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; isError: boolean } | null>(null);
@@ -120,11 +120,12 @@ export const DatabaseBridgeModal: React.FC<DatabaseBridgeModalProps> = ({
             <CustomSelect
               value={target}
               options={[
-                { value: 'mysql', label: 'Local MySQL Database (schema.mysql.sql)' },
+                { value: 'mysql', label: 'MySQL / Wasmer Edge (schema.mysql.sql)' },
+                { value: 'tidb', label: 'TiDB Cloud Serverless (MySQL-compatible)' },
                 { value: 'sqlite', label: 'SQLite Database (schema.sqlite.sql)' },
                 { value: 'wasmer-edge', label: 'Wasmer Edge Relational D1' }
               ]}
-              onChange={(t) => setTarget(t as 'mysql' | 'sqlite' | 'wasmer-edge')}
+              onChange={(t) => setTarget(t as 'mysql' | 'tidb' | 'sqlite' | 'wasmer-edge')}
               className="w-full"
               size="md"
             />

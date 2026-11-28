@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Board, SyncConnectionStatus, UserPresence, UserRole, NotionPage, NotificationItem } from '../../types/board';
 import { NotificationInbox } from './NotificationInbox';
@@ -12,7 +12,8 @@ import {
   SignOut,
   Gear,
   House,
-  User
+  User,
+  Globe
 } from '@phosphor-icons/react';
 import { Kbd } from '../ui';
 import { SettingsTab } from '../settings/SettingsHubModal';
@@ -28,10 +29,12 @@ interface HeaderProps {
   onlineUsers: UserPresence[];
   currentUser: UserPresence;
   syncStatus: SyncConnectionStatus;
+  isCloudAuthenticated?: boolean;
   onLogout: () => void;
   onNavigateToLanding: () => void;
   onSelectWorkspaceOverview?: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenShare?: () => void;
   onOpenSettings?: (tab: SettingsTab) => void;
   onSelectOnlineUser?: (user: UserPresence) => void;
   notifications?: NotificationItem[];
@@ -50,10 +53,12 @@ export const Header: React.FC<HeaderProps> = ({
   onlineUsers,
   currentUser,
   syncStatus,
+  isCloudAuthenticated = false,
   onLogout,
   onNavigateToLanding,
   onSelectWorkspaceOverview,
   onOpenCommandPalette,
+  onOpenShare,
   onOpenSettings,
   onSelectOnlineUser,
   notifications = [],
@@ -153,6 +158,17 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right: Online Team, Sync Status & Clean Profile Menu */}
       <div className="flex gap-2.5 items-center shrink-0">
+        {currentMode === 'board' && onOpenShare && (
+          <button
+            type="button"
+            onClick={onOpenShare}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-text hover:border-project-ring hover:bg-hover transition-colors cursor-pointer"
+            title="Bagikan Papan Publik"
+          >
+            <Globe className={`h-3.5 w-3.5 ${board?.shareToken ? 'text-project-solid' : 'text-muted'}`} />
+            <span>Bagikan</span>
+          </button>
+        )}
         {onlineUsers.length > 0 && (
           <div className="hidden sm:flex items-center -space-x-1.5 mr-0.5">
             {onlineUsers.slice(0, 4).map((u) => (
@@ -173,7 +189,13 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           onClick={() => onOpenSettings?.('sync')}
           className="hidden md:flex items-center gap-1.5 rounded-xl border border-border bg-surface/60 px-2.5 py-1 text-[11px] font-medium text-muted hover:bg-hover transition-colors cursor-pointer"
-          title="Status Sinkronisasi"
+          title={
+            syncStatus === 'connected'
+              ? 'Terhubung ke Supabase Realtime'
+              : isCloudAuthenticated
+                ? 'Tersimpan ke database cloud (MySQL / TiDB)'
+                : 'Mode Lokal (localStorage). Login untuk sinkronisasi MySQL / TiDB.'
+          }
         >
           {syncStatus === 'connected' && (
             <span className="flex gap-1 items-center font-medium text-status-done">
@@ -188,10 +210,17 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           )}
           {syncStatus === 'local' && (
-            <span className="flex gap-1 items-center text-muted">
-              <Radio className="w-3 h-3" />
-              <span>Lokal</span>
-            </span>
+            isCloudAuthenticated ? (
+              <span className="flex gap-1 items-center font-medium text-status-done">
+                <CheckCircle className="w-3 h-3" />
+                <span>Cloud MySQL</span>
+              </span>
+            ) : (
+              <span className="flex gap-1 items-center text-muted">
+                <Radio className="w-3 h-3" />
+                <span>Mode Lokal</span>
+              </span>
+            )
           )}
           {syncStatus === 'error' && (
             <span className="flex gap-1 items-center font-medium text-danger">

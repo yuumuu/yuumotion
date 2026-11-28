@@ -39,6 +39,13 @@ export const SyncSettingsTab: React.FC<SyncSettingsTabProps> = ({
 
   return (
     <div className="space-y-5">
+      <div className="rounded-2xl border border-border bg-bar/50 p-3.5 text-xs space-y-1">
+        <div className="font-semibold text-text">Database Utama: Wasmer MySQL / TiDB Cloud</div>
+        <p className="text-[11px] text-muted leading-relaxed">
+          Saat login, seluruh workspace, papan, dan dokumen otomatis tersimpan ke database MySQL/TiDB di server. Tanpa login, aplikasi berjalan di <strong>Mode Lokal</strong> (localStorage browser).
+        </p>
+      </div>
+
       <form onSubmit={handleSaveSync} className="p-4 space-y-3 rounded-2xl border border-border bg-bg">
         <div className="flex justify-between items-center">
           <div className="flex gap-2 items-center">

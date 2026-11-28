@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { AuthUser } from '../../types/board';
 import { saveStoredAuthUser, loginWithSupabaseAuth } from '../../lib/auth';
 import { apiClient, ApiError } from '../../services/apiClient';
@@ -279,7 +279,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <input
                     type="password"
                     required
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                    placeholder={'\u2022'.repeat(8)}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="py-2 pr-3 pl-9 w-full text-xs rounded-xl border border-appflowy-border bg-appflowy-bg text-appflowy-text placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-project-ring dark:border-appflowy-darkBorder dark:bg-appflowy-darkBg dark:text-appflowy-darkText"

@@ -12,7 +12,7 @@ export interface CloudSyncConfig {
 
 export interface DatabaseBridgeConfig {
   endpoint: string;
-  target: 'mysql' | 'sqlite' | 'wasmer-edge';
+  target: 'mysql' | 'tidb' | 'sqlite' | 'wasmer-edge';
   enabled: boolean;
   autoSync: boolean;
   lastSyncedAt?: number;

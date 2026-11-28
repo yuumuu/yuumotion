@@ -4,7 +4,9 @@ import {
   Card,
   DatabaseBridgeConfig,
   NotificationItem,
+  NotionPage,
   UserRole,
+  Workspace,
   WorkspaceView
 } from './types/board';
 import { INITIAL_BOARD } from './lib/constants';
@@ -54,6 +56,7 @@ const StandalonePageDoc = React.lazy(() => import('./components/docs/StandaloneP
 const WorkspaceOverview = React.lazy(() => import('./components/workspace/WorkspaceOverview').then((m) => ({ default: m.WorkspaceOverview })));
 const CardDetailModal = React.lazy(() => import('./components/card/CardDetailModal').then((m) => ({ default: m.CardDetailModal })));
 const GuestMigrationModal = React.lazy(() => import('./components/modals/GuestMigrationModal').then((m) => ({ default: m.GuestMigrationModal })));
+const PublicPageShareView = React.lazy(() => import('./components/docs/PublicPageShareView').then((m) => ({ default: m.PublicPageShareView })));
 
 export const App: React.FC = () => {
   const [appRoute, setAppRoute] = useState<AppRoute>(() => resolveRouteWithAuthGuard());
@@ -72,6 +75,13 @@ export const App: React.FC = () => {
   const [shareTokenParam, setShareTokenParam] = useState<string | null>(() =>
     extractShareTokenFromLocation()
   );
+  const [remoteShareData, setRemoteShareData] = useState<
+    | { status: 'idle' }
+    | { status: 'loading' }
+    | { status: 'board'; board: Board }
+    | { status: 'page'; page: NotionPage }
+    | { status: 'not-found' }
+  >({ status: 'idle' });
 
   const openSettingsTab = (tab: SettingsTab) => {
     setSettingsTab(tab);
@@ -279,6 +289,9 @@ export const App: React.FC = () => {
     handleUpdatePage,
     handleRenamePage,
     handleDeletePage,
+    handleRestorePage,
+    handlePermanentDeletePage,
+    handleMovePage,
     handleAddBoard,
     handleRenameBoard,
     handleDeleteBoard,
@@ -333,21 +346,108 @@ export const App: React.FC = () => {
   };
 
   if (shareTokenParam) {
-    const sharedBoard = workspaces
-      .flatMap((ws) => ws.boards)
+    const allLocalWorkspaces: Workspace[] = [...workspaces];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('yuumotion_workspaces_')) {
+          const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(parsed)) allLocalWorkspaces.push(...parsed);
+        }
+      }
+    } catch {
+      // Abaikan error parsing storage lintas sesi
+    }
+
+    const sharedBoard = allLocalWorkspaces
+      .flatMap((ws) => ws.boards || [])
       .find((b) => b.shareToken === shareTokenParam);
+
+    const exitShare = () => {
+      setShareTokenParam(null);
+      setRemoteShareData({ status: 'idle' });
+      goToRoute(hasActiveSession() ? 'app' : 'landing');
+    };
 
     if (sharedBoard) {
       return (
-        <SharedBoardView
-          board={sharedBoard}
-          onExitShare={() => {
-            setShareTokenParam(null);
-            goToRoute(hasActiveSession() ? 'app' : 'landing');
-          }}
-        />
+        <Suspense fallback={<LoadingScreen label="Memuat papan publik..." />}>
+          <SharedBoardView board={sharedBoard} onExitShare={exitShare} />
+        </Suspense>
       );
     }
+
+    const sharedPage = allLocalWorkspaces
+      .flatMap((ws) => ws.pages || [])
+      .find((p) => !p.deletedAt && p.shareToken === shareTokenParam);
+
+    if (sharedPage) {
+      return (
+        <Suspense fallback={<LoadingScreen label="Memuat dokumen publik..." />}>
+          <PublicPageShareView page={sharedPage} onExitShare={exitShare} />
+        </Suspense>
+      );
+    }
+
+    if (remoteShareData.status === 'idle') {
+      setRemoteShareData({ status: 'loading' });
+      fetch(`/api/public/share/${encodeURIComponent(shareTokenParam)}`)
+        .then(async (res) => {
+          if (!res.ok) {
+            setRemoteShareData({ status: 'not-found' });
+            return;
+          }
+          const data = (await res.json()) as
+            | { type: 'board'; board: Board }
+            | { type: 'page'; page: NotionPage };
+          if (data.type === 'board' && data.board) {
+            setRemoteShareData({ status: 'board', board: data.board });
+          } else if (data.type === 'page' && data.page) {
+            setRemoteShareData({ status: 'page', page: data.page });
+          } else {
+            setRemoteShareData({ status: 'not-found' });
+          }
+        })
+        .catch(() => setRemoteShareData({ status: 'not-found' }));
+    }
+
+    if (remoteShareData.status === 'loading' || remoteShareData.status === 'idle') {
+      return <LoadingScreen label="Memuat tautan publik..." />;
+    }
+
+    if (remoteShareData.status === 'board') {
+      return (
+        <Suspense fallback={<LoadingScreen label="Memuat papan publik..." />}>
+          <SharedBoardView board={remoteShareData.board} onExitShare={exitShare} />
+        </Suspense>
+      );
+    }
+
+    if (remoteShareData.status === 'page') {
+      return (
+        <Suspense fallback={<LoadingScreen label="Memuat dokumen publik..." />}>
+          <PublicPageShareView page={remoteShareData.page} onExitShare={exitShare} />
+        </Suspense>
+      );
+    }
+
+    return (
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-bg px-4 text-center text-text">
+        <div className="rounded-2xl border border-border bg-surface p-6 max-w-sm space-y-3 shadow-card-rest">
+          <h1 className="font-display text-base font-bold">Tautan Publik Tidak Ditemukan</h1>
+          <p className="text-xs text-muted">
+            Tautan bagikan mungkin sudah dinonaktifkan atau belum tersedia di sesi browser ini.
+          </p>
+          <button
+            type="button"
+            onClick={exitShare}
+            className="rounded-xl bg-project-solid px-4 py-2 text-xs font-semibold text-white cursor-pointer hover:brightness-95"
+          >
+            Kembali ke Yuumotion
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (appRoute === 'landing') {
@@ -460,6 +560,9 @@ export const App: React.FC = () => {
         onAddSubPage={(parentId) => handleAddPage(parentId)}
         onRenamePage={handleRenamePage}
         onDeletePage={handleDeletePage}
+        onMovePage={handleMovePage}
+        onRestorePage={handleRestorePage}
+        onPermanentDeletePage={handlePermanentDeletePage}
         currentUserRole={currentUserRole}
       />
 
@@ -503,10 +606,12 @@ export const App: React.FC = () => {
           onlineUsers={activeUsersList}
           currentUser={currentUserPresence}
           syncStatus={syncStatus}
+          isCloudAuthenticated={hasActiveSession()}
           onLogout={handleLogout}
           onNavigateToLanding={() => goToRoute('landing')}
           onSelectWorkspaceOverview={() => setActiveTarget({ type: 'workspace', id: activeWorkspace.id })}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onOpenShare={() => setIsShareModalOpen(true)}
           onOpenSettings={openSettingsTab}
           onSelectOnlineUser={(u) => setSelectedProfileMember(u)}
           notifications={notifications}
@@ -527,7 +632,7 @@ export const App: React.FC = () => {
                 onCreatePage={() => handleAddPage()}
               />
             ) : activeTarget.type === 'workspace' ? (
-              <Suspense fallback={<WorkspaceSkeleton />}>
+              <Suspense fallback={<WorkspaceSkeleton variant="workspace" />}>
                 <WorkspaceOverview
                   workspace={activeWorkspace}
                   currentUserRole={currentUserRole}
@@ -555,12 +660,18 @@ export const App: React.FC = () => {
                 />
               </Suspense>
             ) : activeTarget.type === 'page' && activePage ? (
-              <Suspense fallback={<WorkspaceSkeleton />}>
+              <Suspense fallback={<WorkspaceSkeleton variant="page" />}>
                 <StandalonePageDoc
                   key={activePage.id}
                   page={activePage}
-                  allPages={activeWorkspace?.pages || []}
+                  allPages={(activeWorkspace?.pages || []).filter((p) => !p.deletedAt)}
+                  boards={activeWorkspace?.boards || []}
                   currentUserRole={currentUserRole}
+                  currentUser={{
+                    id: currentUser.id,
+                    name: currentUser.name,
+                    avatar: currentUser.avatar
+                  }}
                   onUpdatePage={handleUpdatePage}
                   onSelectPage={(pageId) => setActiveTarget({ type: 'page', id: pageId })}
                 />
@@ -611,7 +722,7 @@ export const App: React.FC = () => {
                 )}
 
                 {activeView === 'calendar' && (
-                  <Suspense fallback={<WorkspaceSkeleton />}>
+                  <Suspense fallback={<WorkspaceSkeleton variant="calendar" />}>
                     <CalendarView
                       board={filteredBoard}
                       searchQuery={searchQuery}
@@ -623,7 +734,7 @@ export const App: React.FC = () => {
                 )}
 
                 {activeView === 'timeline' && (
-                  <Suspense fallback={<WorkspaceSkeleton />}>
+                  <Suspense fallback={<WorkspaceSkeleton variant="timeline" />}>
                     <TimelineGanttView
                       board={filteredBoard}
                       searchQuery={searchQuery}
@@ -634,7 +745,7 @@ export const App: React.FC = () => {
                 )}
 
                 {activeView === 'table' && (
-                  <Suspense fallback={<WorkspaceSkeleton />}>
+                  <Suspense fallback={<WorkspaceSkeleton variant="table" />}>
                     <TableDatabaseView
                       board={filteredBoard}
                       searchQuery={searchQuery}
