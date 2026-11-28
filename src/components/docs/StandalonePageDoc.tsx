@@ -1,9 +1,9 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { NotionPage, UserRole } from '../../types/board';
+import { Board, NotionPage, PageComment, PageRevision, UserRole } from '../../types/board';
 import { canEditContent } from '../../lib/auth';
 import { TipTapEditor, EditorSaveStatus } from './TipTapEditor';
-import { DocTypographyPopover } from './DocTypographyPopover';
 import { DocOutlineSidebar, TocHeadingItem } from './DocOutlineSidebar';
+import { DocPagePanels } from './DocPagePanels';
 import { usePreferences } from '../../context/PreferencesContext';
 import {
   FileText,
@@ -19,15 +19,23 @@ import {
   Lock,
   Clock,
   ListBullets,
-  DownloadSimple
+  DownloadSimple,
+  ClockCounterClockwise,
+  ChatCircleText,
+  Globe,
+  DotsThree,
+  TextAa
 } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
-import { Button } from '../ui';
+import { Button, toast } from '../ui';
+import { ShareModal } from '../modals/ShareModal';
 
 interface StandalonePageDocProps {
   page: NotionPage;
   allPages?: NotionPage[];
+  boards?: Board[];
   currentUserRole: UserRole;
+  currentUser?: { id: string; name: string; avatar?: string };
   onUpdatePage: (updated: NotionPage) => void;
   onSelectPage?: (pageId: string) => void;
 }
@@ -73,17 +81,23 @@ const DOC_TEMPLATES = [
 export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
   page,
   allPages = [],
+  boards = [],
   currentUserRole,
+  currentUser,
   onUpdatePage,
   onSelectPage
 }) => {
-  const { preferences } = usePreferences();
+  const { preferences, updatePreferences } = usePreferences();
   const [title, setTitle] = useState(page.title);
   const [coverImage, setCoverImage] = useState(page.coverImage || '');
   const [selectedIconId, setSelectedIconId] = useState(page.icon || 'doc');
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showCoverPicker, setShowCoverPicker] = useState(false);
   const [showOutline, setShowOutline] = useState(true);
+  const [activePanel, setActivePanel] = useState<'history' | 'comments' | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showMoreTypography, setShowMoreTypography] = useState(false);
   const [activeHeadingIdx, setActiveHeadingIdx] = useState<number | null>(null);
   const [docEpoch, setDocEpoch] = useState(0);
   const [saveStatus, setSaveStatus] = useState<EditorSaveStatus>('idle');
@@ -258,19 +272,31 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
             </nav>
           )}
 
-          <div className="mb-6 flex items-center justify-between">
-            <div className="relative">
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <div className="relative flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => canEdit && setShowIconPicker(!showIconPicker)}
                 className={cn(
-                  'flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-project-soft text-project-accent shadow-card-rest transition-all',
+                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-border bg-project-soft text-project-accent shadow-card-rest transition-all',
                   canEdit ? 'hover:scale-105 cursor-pointer' : 'cursor-default'
                 )}
                 title="Ganti Ikon Dokumen"
               >
                 {currentIconObj.icon}
               </button>
+
+              {canEdit && (
+                <span
+                  title="Setiap perubahan dokumen otomatis tersimpan"
+                  className={cn(
+                    'whitespace-nowrap rounded-lg border border-border/70 bg-bar/60 px-2 py-0.5 text-[11px] font-medium',
+                    saveStatus === 'saving' ? 'text-muted animate-pulse' : 'text-status-done'
+                  )}
+                >
+                  {saveStatus === 'saving' ? 'Auto-save...' : '✓ Auto-save'}
+                </span>
+              )}
 
               {showIconPicker && canEdit && (
                 <div className="absolute left-0 top-14 z-50 flex w-64 flex-wrap gap-1.5 rounded-2xl border border-border bg-surface p-2.5 shadow-card-hover">
@@ -289,18 +315,7 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
               )}
             </div>
 
-            <div className="relative flex items-center gap-1.5">
-              {saveStatus !== 'idle' && (
-                <span
-                  className={cn(
-                    'mr-1 text-[11px] font-medium',
-                    saveStatus === 'saving' ? 'text-muted animate-pulse' : 'text-status-done'
-                  )}
-                >
-                  {saveStatus === 'saving' ? 'Menyimpan...' : '✓ Tersimpan'}
-                </span>
-              )}
-
+            <div className="relative flex items-center gap-1.5 shrink-0">
               {!coverImage && canEdit && (
                 <Button
                   type="button"
@@ -308,35 +323,167 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
                   size="xs"
                   onClick={() => setShowCoverPicker(!showCoverPicker)}
                   leftIcon={<Image className="h-3.5 w-3.5" />}
+                  className="whitespace-nowrap"
                 >
-                  Pilih Cover
+                  <span className="hidden sm:inline">Pilih Cover</span>
                 </Button>
               )}
 
               <Button
                 type="button"
-                variant="ghost"
+                variant={activePanel === 'comments' ? 'secondary' : 'ghost'}
                 size="xs"
-                onClick={() => exportMdRef.current?.()}
-                leftIcon={<DownloadSimple className="h-3.5 w-3.5" />}
-                title="Export ke Markdown (.md)"
+                onClick={() => setActivePanel((p) => (p === 'comments' ? null : 'comments'))}
+                leftIcon={<ChatCircleText className="h-3.5 w-3.5" />}
+                title="Komentar Halaman"
+                className="whitespace-nowrap"
               >
-                <span className="hidden sm:inline">Export .md</span>
+                <span className="hidden sm:inline">
+                  Komentar{(page.comments || []).filter((c) => !c.parentCommentId && !c.resolved).length > 0
+                    ? ` (${(page.comments || []).filter((c) => !c.parentCommentId && !c.resolved).length})`
+                    : ''}
+                </span>
               </Button>
 
-              <DocTypographyPopover />
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowMoreMenu((v) => !v)}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-border/70 bg-surface text-muted hover:bg-hover hover:text-text transition-colors cursor-pointer"
+                  title="Opsi Dokumen Lainnya"
+                >
+                  <DotsThree className="h-4 w-4" weight="bold" />
+                </button>
 
-              <Button
-                type="button"
-                variant={showOutline ? 'secondary' : 'ghost'}
-                size="xs"
-                onClick={() => setShowOutline(!showOutline)}
-                leftIcon={<ListBullets className="h-3.5 w-3.5" />}
-                title="Tampilkan / Sembunyikan Daftar Isi"
-                className="hidden xl:inline-flex"
-              >
-                Daftar Isi
-              </Button>
+                {showMoreMenu && (
+                  <div className="absolute right-0 top-9 z-50 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-card-hover space-y-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setIsShareOpen(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Globe className={cn('h-3.5 w-3.5', page.shareToken ? 'text-project-solid' : 'text-muted')} />
+                        <span>Bagikan Dokumen</span>
+                      </span>
+                      {page.shareToken && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-project-solid" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowMoreTypography((v) => !v)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <TextAa className="h-3.5 w-3.5 text-muted" />
+                        <span>Tipografi</span>
+                      </span>
+                      <span className="text-[10px] text-muted uppercase">
+                        {preferences.docFont || 'sans'}
+                      </span>
+                    </button>
+                    {showMoreTypography && (
+                      <div className="mx-1 my-1 rounded-lg border border-border bg-bar/50 p-2 space-y-2">
+                        <div className="grid grid-cols-3 gap-1">
+                          {(['sans', 'serif', 'mono'] as const).map((f) => (
+                            <button
+                              key={f}
+                              type="button"
+                              onClick={() => updatePreferences({ docFont: f })}
+                              className={cn(
+                                'rounded-md py-1 text-[10px] font-medium capitalize cursor-pointer',
+                                (preferences.docFont || 'sans') === f
+                                  ? 'bg-project-soft text-project-solid'
+                                  : 'text-muted hover:bg-hover'
+                              )}
+                            >
+                              {f}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-3 gap-1">
+                          {([
+                            { id: 'sm', label: 'Kecil' },
+                            { id: 'md', label: 'Sedang' },
+                            { id: 'lg', label: 'Besar' }
+                          ] as const).map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => updatePreferences({ docFontSize: s.id })}
+                              className={cn(
+                                'rounded-md py-1 text-[10px] font-medium cursor-pointer',
+                                (preferences.docFontSize || 'md') === s.id
+                                  ? 'bg-project-soft text-project-solid'
+                                  : 'text-muted hover:bg-hover'
+                              )}
+                            >
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1">
+                          {([
+                            { id: 'standard', label: 'Fokus' },
+                            { id: 'wide', label: 'Lebar' }
+                          ] as const).map((w) => (
+                            <button
+                              key={w.id}
+                              type="button"
+                              onClick={() => updatePreferences({ docPageWidth: w.id })}
+                              className={cn(
+                                'rounded-md py-1 text-[10px] font-medium cursor-pointer',
+                                (preferences.docPageWidth || 'standard') === w.id
+                                  ? 'bg-project-soft text-project-solid'
+                                  : 'text-muted hover:bg-hover'
+                              )}
+                            >
+                              {w.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setActivePanel((p) => (p === 'history' ? null : 'history'));
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                    >
+                      <ClockCounterClockwise className="h-3.5 w-3.5 text-muted" />
+                      <span>Riwayat Versi</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setShowOutline((v) => !v);
+                      }}
+                      className="hidden xl:flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                    >
+                      <ListBullets className="h-3.5 w-3.5 text-muted" />
+                      <span>{showOutline ? 'Sembunyikan Daftar Isi' : 'Tampilkan Daftar Isi'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        exportMdRef.current?.();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                    >
+                      <DownloadSimple className="h-3.5 w-3.5 text-muted" />
+                      <span>Export Markdown (.md)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {showCoverPicker && canEdit && (
                 <div className="absolute right-0 top-9 z-50 w-72 rounded-2xl border border-border bg-surface p-3 shadow-card-hover">
@@ -427,6 +574,8 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
             <TipTapEditor
               key={`${page.id}-${docEpoch}`}
               content={page.contentHtml}
+              workspaceId={page.workspaceId}
+              boards={boards}
               editable={canEdit}
               variant="notion"
               onSaveStatusChange={setSaveStatus}
@@ -440,7 +589,72 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
           </div>
         </div>
 
-        {showOutline && (
+        {activePanel && (
+          <DocPagePanels
+            mode={activePanel}
+            onClose={() => setActivePanel(null)}
+            canEdit={canEdit}
+            revisions={page.revisions || []}
+            comments={page.comments || []}
+            currentUser={currentUser}
+            onSaveSnapshot={() => {
+              const rev: PageRevision = {
+                id: `rev-${Date.now()}`,
+                title: title || 'Untitled Document',
+                contentHtml: page.contentHtml,
+                savedAt: Date.now(),
+                savedBy: currentUser?.name || 'Anda'
+              };
+              const nextRevs = [...(page.revisions || []), rev].slice(-15);
+              syncChanges({ revisions: nextRevs });
+              toast.success('Snapshot versi tersimpan.');
+            }}
+            onRestoreRevision={(rev) => {
+              const backup: PageRevision = {
+                id: `rev-${Date.now()}`,
+                title: title || 'Untitled Document',
+                contentHtml: page.contentHtml,
+                savedAt: Date.now(),
+                savedBy: currentUser?.name || 'Anda'
+              };
+              const nextRevs = [...(page.revisions || []), backup].slice(-15);
+              setTitle(rev.title);
+              syncChanges({
+                title: rev.title,
+                contentHtml: rev.contentHtml,
+                revisions: nextRevs
+              });
+              setDocEpoch((n) => n + 1);
+              toast.success('Versi dokumen dipulihkan.');
+            }}
+            onAddComment={(content, parentCommentId) => {
+              const newComment: PageComment = {
+                id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                authorId: currentUser?.id || 'guest',
+                authorName: currentUser?.name || 'Tamu',
+                authorAvatar: currentUser?.avatar,
+                content,
+                createdAt: Date.now(),
+                parentCommentId
+              };
+              syncChanges({ comments: [...(page.comments || []), newComment] });
+            }}
+            onToggleResolveComment={(commentId) => {
+              const next = (page.comments || []).map((c) =>
+                c.id === commentId ? { ...c, resolved: !c.resolved } : c
+              );
+              syncChanges({ comments: next });
+            }}
+            onDeleteComment={(commentId) => {
+              const next = (page.comments || []).filter(
+                (c) => c.id !== commentId && c.parentCommentId !== commentId
+              );
+              syncChanges({ comments: next });
+            }}
+          />
+        )}
+
+        {showOutline && !activePanel && (
           <DocOutlineSidebar
             headings={tocHeadings}
             activeIdx={activeHeadingIdx}
@@ -448,6 +662,19 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
           />
         )}
       </div>
+
+      <ShareModal
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        title={page.title || 'Untitled Document'}
+        shareToken={page.shareToken}
+        onToggleShare={(enable) => {
+          if (!canEdit) return;
+          syncChanges({
+            shareToken: enable ? page.shareToken || crypto.randomUUID() : undefined
+          });
+        }}
+      />
     </div>
   );
 };

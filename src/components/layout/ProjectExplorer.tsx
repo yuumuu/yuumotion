@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { NotionPage, Board, UserRole } from '../../types/board';
 import { canEditContent } from '../../lib/auth';
 import {
@@ -14,10 +14,12 @@ import {
   CaretRight,
   CaretDown,
   MagnifyingGlass,
-  PencilSimple
+  PencilSimple,
+  ArrowCounterClockwise,
+  ArrowUpLeft
 } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
-import { ConfirmDialog } from '../ui';
+import { ConfirmDialog, Dialog, Input, Button } from '../ui';
 import { ContextMenu, ContextMenuItem } from '../ui/ContextMenu';
 
 interface ProjectExplorerProps {
@@ -28,7 +30,7 @@ interface ProjectExplorerProps {
   onSelectTarget: (target: { type: 'workspace' | 'board' | 'page'; id: string }) => void;
   boards: Board[];
   pages: NotionPage[];
-  onAddBoard: (title: string) => void;
+  onAddBoard: (title: string, codePrefix?: string) => void;
   onRenameBoard?: (boardId: string, newTitle: string) => void;
   onDeleteBoard?: (boardId: string) => void;
   onOpenTemplates?: () => void;
@@ -40,6 +42,9 @@ interface ProjectExplorerProps {
   onAddSubPage?: (parentId: string) => void;
   onRenamePage?: (pageId: string, newTitle: string) => void;
   onDeletePage: (pageId: string) => void;
+  onMovePage?: (pageId: string, targetParentId?: string) => void;
+  onRestorePage?: (pageId: string) => void;
+  onPermanentDeletePage?: (pageId: string) => void;
   currentUserRole: UserRole;
 }
 
@@ -63,15 +68,25 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
   onAddSubPage,
   onRenamePage,
   onDeletePage,
+  onMovePage,
+  onRestorePage,
+  onPermanentDeletePage,
   currentUserRole
 }) => {
   const canEdit = canEditContent(currentUserRole);
   const [isAddBoardOpen, setIsAddBoardOpen] = useState(false);
+  const [newBoardTitle, setNewBoardTitle] = useState('');
+  const [newBoardPrefix, setNewBoardPrefix] = useState('');
   const [boardToDelete, setBoardToDelete] = useState<Board | null>(null);
   const [pageToDelete, setPageToDelete] = useState<NotionPage | null>(null);
   const [renameTarget, setRenameTarget] = useState<{ type: 'board' | 'page'; id: string; currentTitle: string } | null>(null);
   const [collapsedPageIds, setCollapsedPageIds] = useState<Record<string, boolean>>({});
   const [explorerQuery, setExplorerQuery] = useState('');
+  const [draggedPageId, setDraggedPageId] = useState<string | null>(null);
+  const [dropTargetPageId, setDropTargetPageId] = useState<string | 'root' | null>(null);
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const activePages = pages.filter((p) => !p.deletedAt);
+  const trashedPages = pages.filter((p) => Boolean(p.deletedAt));
   const [ctxMenu, setCtxMenu] = useState<{ open: boolean; x: number; y: number; items: ContextMenuItem[] }>({
     open: false,
     x: 0,
@@ -289,7 +304,28 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
 
         {/* Section 2: Dokumen & Spesifikasi */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted">
+          <div
+            onDragOver={(e) => {
+              if (!canEdit || !onMovePage || !draggedPageId) return;
+              e.preventDefault();
+              setDropTargetPageId('root');
+            }}
+            onDragLeave={() => {
+              if (dropTargetPageId === 'root') setDropTargetPageId(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (draggedPageId && onMovePage) {
+                onMovePage(draggedPageId, undefined);
+              }
+              setDraggedPageId(null);
+              setDropTargetPageId(null);
+            }}
+            className={cn(
+              'flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted rounded-lg transition-colors',
+              dropTargetPageId === 'root' && 'bg-project-soft/60 text-project-solid ring-1 ring-project-ring'
+            )}
+          >
             <div className="flex items-center gap-1.5">
               <FolderOpen className="w-3 h-3" />
               <span>Dokumen</span>
@@ -307,7 +343,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
           </div>
 
           <div className="space-y-0.5">
-            {(!pages || pages.length === 0) ? (
+            {activePages.length === 0 ? (
               <div className="px-2 py-1.5 text-[11px] text-muted italic">
                 Belum ada dokumen.
               </div>
@@ -315,8 +351,8 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
               (() => {
                 const eq = explorerQuery.trim().toLowerCase();
                 const visiblePages = eq
-                  ? pages.filter((p) => (p.title || 'Untitled Document').toLowerCase().includes(eq))
-                  : pages;
+                  ? activePages.filter((p) => (p.title || 'Untitled Document').toLowerCase().includes(eq))
+                  : activePages;
                 const pageIds = new Set(visiblePages.map((p) => p.id));
                 const renderPageTree = (parentId: string | undefined, depth: number): React.ReactNode => {
                   const children = visiblePages.filter((p) =>
@@ -326,7 +362,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
 
                   return children.map((p) => {
                     const isActive = activeTarget.type === 'page' && activeTarget.id === p.id;
-                    const childCount = pages.filter((c) => c.parentId === p.id).length;
+                    const childCount = activePages.filter((c) => c.parentId === p.id).length;
                     const hasChildren = childCount > 0 && !eq;
                     const isCollapsed = Boolean(collapsedPageIds[p.id]);
                     const indentPx = Math.min(depth, 4) * 12 + 10;
@@ -334,12 +370,41 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
                     return (
                       <React.Fragment key={p.id}>
                         <div
+                          draggable={canEdit && Boolean(onMovePage)}
+                          onDragStart={(e) => {
+                            e.stopPropagation();
+                            setDraggedPageId(p.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedPageId(null);
+                            setDropTargetPageId(null);
+                          }}
+                          onDragOver={(e) => {
+                            if (!canEdit || !onMovePage || !draggedPageId || draggedPageId === p.id) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setDropTargetPageId(p.id);
+                          }}
+                          onDragLeave={() => {
+                            if (dropTargetPageId === p.id) setDropTargetPageId(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (draggedPageId && draggedPageId !== p.id && onMovePage) {
+                              setCollapsedPageIds((prev) => ({ ...prev, [p.id]: false }));
+                              onMovePage(draggedPageId, p.id);
+                            }
+                            setDraggedPageId(null);
+                            setDropTargetPageId(null);
+                          }}
                           style={{ paddingLeft: `${indentPx}px` }}
                           className={cn(
                             'group flex items-center justify-between rounded-xl pr-2 py-1.5 text-xs transition-all cursor-pointer',
                             isActive
                               ? 'bg-project-soft text-project-solid font-semibold border border-project-ring shadow-2xs'
-                              : 'text-text hover:bg-hover'
+                              : 'text-text hover:bg-hover',
+                            dropTargetPageId === p.id && 'ring-1 ring-project-solid bg-project-soft/50'
                           )}
                           onClick={() => onSelectTarget({ type: 'page', id: p.id })}
                           onContextMenu={(e) =>
@@ -369,11 +434,21 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
                                   }
                                 ]
                                 : []),
+                              ...(canEdit && onMovePage && p.parentId
+                                ? [
+                                  {
+                                    id: 'page-move-root',
+                                    label: 'Pindahkan ke Root',
+                                    icon: <ArrowUpLeft className="h-3.5 w-3.5" />,
+                                    onClick: () => onMovePage(p.id, undefined)
+                                  }
+                                ]
+                                : []),
                               ...(canEdit
                                 ? [
                                   {
                                     id: 'page-delete',
-                                    label: 'Hapus Dokumen',
+                                    label: 'Pindahkan ke Sampah',
                                     variant: 'danger' as const,
                                     icon: <Trash className="h-3.5 w-3.5" />,
                                     onClick: () => setPageToDelete(p)
@@ -452,19 +527,117 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
           </div>
         </div>
 
+        {/* Section 3: Sampah Dokumen */}
+        {trashedPages.length > 0 && (
+          <div className="space-y-1 pt-2 border-t border-border/60">
+            <button
+              type="button"
+              onClick={() => setIsTrashOpen(!isTrashOpen)}
+              className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted hover:text-text cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5">
+                <Trash className="w-3 h-3" />
+                <span>Sampah ({trashedPages.length})</span>
+              </span>
+              {isTrashOpen ? <CaretDown className="w-3 h-3" /> : <CaretRight className="w-3 h-3" />}
+            </button>
+
+            {isTrashOpen && (
+              <div className="space-y-1">
+                {trashedPages.map((tp) => (
+                  <div
+                    key={tp.id}
+                    className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px] text-muted bg-surface/60 border border-border/60"
+                  >
+                    <span className="truncate flex-1 pr-1">{tp.title || 'Untitled Document'}</span>
+                    {canEdit && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        {onRestorePage && (
+                          <button
+                            type="button"
+                            onClick={() => onRestorePage(tp.id)}
+                            className="p-0.5 rounded text-muted hover:text-project-solid hover:bg-hover cursor-pointer"
+                            title="Pulihkan Dokumen"
+                          >
+                            <ArrowCounterClockwise className="w-3 h-3" />
+                          </button>
+                        )}
+                        {onPermanentDeletePage && (
+                          <button
+                            type="button"
+                            onClick={() => onPermanentDeletePage(tp.id)}
+                            className="p-0.5 rounded text-muted hover:text-danger hover:bg-hover cursor-pointer"
+                            title="Hapus Permanen"
+                          >
+                            <Trash className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
       </div>
 
-      <ConfirmDialog
+      <Dialog
         isOpen={isAddBoardOpen}
-        onClose={() => setIsAddBoardOpen(false)}
-        title="Buat Papan Kanban Baru"
-        mode="prompt"
-        placeholder="Misal: Roadmap Q1..."
-        confirmLabel="Buat Papan"
-        onConfirm={(val) => {
-          if (val) onAddBoard(val);
+        onClose={() => {
+          setIsAddBoardOpen(false);
+          setNewBoardTitle('');
+          setNewBoardPrefix('');
         }}
-      />
+        title="Buat Papan Kanban Baru"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newBoardTitle.trim()) return;
+            onAddBoard(newBoardTitle.trim(), newBoardPrefix.trim() || undefined);
+            setIsAddBoardOpen(false);
+            setNewBoardTitle('');
+            setNewBoardPrefix('');
+          }}
+          className="space-y-3"
+        >
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-text">Nama Papan</label>
+            <Input
+              autoFocus
+              placeholder="Misal: Roadmap Q1..."
+              value={newBoardTitle}
+              onChange={(e) => setNewBoardTitle(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-text">
+              Prefix Kode Kartu <span className="font-normal text-muted">(opsional)</span>
+            </label>
+            <Input
+              placeholder="Misal: OPS, DEV, MKT (default otomatis)"
+              maxLength={6}
+              value={newBoardPrefix}
+              onChange={(e) => setNewBoardPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsAddBoardOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={!newBoardTitle.trim()}>
+              Buat Papan
+            </Button>
+          </div>
+        </form>
+      </Dialog>
 
       <ConfirmDialog
         isOpen={Boolean(boardToDelete)}
@@ -481,10 +654,10 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
       <ConfirmDialog
         isOpen={Boolean(pageToDelete)}
         onClose={() => setPageToDelete(null)}
-        title="Hapus Dokumen"
-        description={`Yakin ingin menghapus dokumen "${pageToDelete?.title || ''}"? Tindakan ini tidak dapat dibatalkan.`}
+        title="Pindahkan ke Sampah"
+        description={`Pindahkan dokumen "${pageToDelete?.title || ''}" (beserta sub-halamannya) ke Sampah? Kamu masih bisa memulihkannya nanti.`}
         variant="danger"
-        confirmLabel="Hapus"
+        confirmLabel="Pindahkan"
         onConfirm={() => {
           if (pageToDelete) onDeletePage(pageToDelete.id);
         }}

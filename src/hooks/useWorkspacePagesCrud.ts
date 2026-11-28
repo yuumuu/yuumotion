@@ -200,25 +200,103 @@ export function useWorkspacePagesCrud({
     toast.success('Nama dokumen diperbarui.');
   };
 
+  const collectDescendantIds = (pagesList: NotionPage[], rootId: string): Set<string> => {
+    const ids = new Set<string>([rootId]);
+    let added = true;
+    while (added) {
+      added = false;
+      for (const p of pagesList) {
+        if (p.parentId && ids.has(p.parentId) && !ids.has(p.id)) {
+          ids.add(p.id);
+          added = true;
+        }
+      }
+    }
+    return ids;
+  };
+
   const handleDeletePage = (pageId: string) => {
+    if (!canEdit) return;
+    const now = Date.now();
+    const targetIds = collectDescendantIds(activeWorkspace.pages, pageId);
+
+    setWorkspaces((prev) =>
+      prev.map((ws) =>
+        ws.id === activeWorkspaceId
+          ? {
+              ...ws,
+              pages: ws.pages.map((p) => (targetIds.has(p.id) ? { ...p, deletedAt: now } : p))
+            }
+          : ws
+      )
+    );
+
+    if (activeTarget.type === 'page' && targetIds.has(activeTarget.id)) {
+      const remainingPages = activeWorkspace.pages.filter((p) => !targetIds.has(p.id) && !p.deletedAt);
+      if (remainingPages.length > 0) {
+        setActiveTarget({ type: 'page', id: remainingPages[0].id });
+      } else if (activeWorkspace.boards.length > 0) {
+        setActiveTarget({ type: 'board', id: activeWorkspace.boards[0].id });
+      } else {
+        setActiveTarget({ type: 'workspace', id: activeWorkspaceId });
+      }
+    }
+
+    toast.info('Dokumen dipindahkan ke Sampah.');
+  };
+
+  const handleRestorePage = (pageId: string) => {
+    if (!canEdit) return;
+    const target = activeWorkspace.pages.find((p) => p.id === pageId);
+    if (!target) return;
+
+    const parentStillDeleted = Boolean(
+      target.parentId &&
+        activeWorkspace.pages.find((p) => p.id === target.parentId)?.deletedAt
+    );
+
+    setWorkspaces((prev) =>
+      prev.map((ws) =>
+        ws.id === activeWorkspaceId
+          ? {
+              ...ws,
+              pages: ws.pages.map((p) => {
+                if (p.id === pageId) {
+                  return {
+                    ...p,
+                    deletedAt: undefined,
+                    parentId: parentStillDeleted ? undefined : p.parentId,
+                    updatedAt: Date.now()
+                  };
+                }
+                if (p.parentId === pageId && p.deletedAt) {
+                  return { ...p, deletedAt: undefined, updatedAt: Date.now() };
+                }
+                return p;
+              })
+            }
+          : ws
+      )
+    );
+    setActiveTarget({ type: 'page', id: pageId });
+    toast.success(`Dokumen "${target.title}" dipulihkan.`);
+  };
+
+  const handlePermanentDeletePage = (pageId: string) => {
     if (!canEdit) return;
 
     setWorkspaces((prev) =>
       prev.map((ws) =>
         ws.id === activeWorkspaceId
-          ? { ...ws, pages: ws.pages.filter((p) => p.id !== pageId) }
+          ? {
+              ...ws,
+              pages: ws.pages
+                .filter((p) => p.id !== pageId)
+                .map((p) => (p.parentId === pageId ? { ...p, parentId: undefined } : p))
+            }
           : ws
       )
     );
-
-    if (activeTarget.type === 'page' && activeTarget.id === pageId) {
-      const remainingPages = activeWorkspace.pages.filter((p) => p.id !== pageId);
-      if (remainingPages.length > 0) {
-        setActiveTarget({ type: 'page', id: remainingPages[0].id });
-      } else if (activeWorkspace.boards.length > 0) {
-        setActiveTarget({ type: 'board', id: activeWorkspace.boards[0].id });
-      }
-    }
 
     syncManagerRef.current?.broadcast({
       type: 'PAGE_DELETE',
@@ -226,7 +304,47 @@ export function useWorkspacePagesCrud({
       senderId: currentUser.id,
       updatedAt: Date.now()
     });
-    toast.info('Halaman dokumen telah dihapus.');
+    toast.info('Dokumen dihapus permanen.');
+  };
+
+  const handleMovePage = (pageId: string, targetParentId?: string) => {
+    if (!canEdit) return;
+    if (pageId === targetParentId) return;
+
+    if (targetParentId) {
+      const descendants = collectDescendantIds(activeWorkspace.pages, pageId);
+      if (descendants.has(targetParentId)) {
+        toast.info('Tidak dapat memindahkan dokumen ke dalam sub-halamannya sendiri.');
+        return;
+      }
+    }
+
+    const existing = activeWorkspace.pages.find((p) => p.id === pageId);
+    if (!existing || existing.parentId === targetParentId) return;
+
+    const updated: NotionPage = {
+      ...existing,
+      parentId: targetParentId,
+      updatedAt: Date.now()
+    };
+
+    setWorkspaces((prev) =>
+      prev.map((ws) =>
+        ws.id === activeWorkspaceId
+          ? {
+              ...ws,
+              pages: ws.pages.map((p) => (p.id === pageId ? updated : p))
+            }
+          : ws
+      )
+    );
+
+    syncManagerRef.current?.broadcast({
+      type: 'PAGE_UPSERT',
+      page: updated,
+      senderId: currentUser.id
+    });
+    toast.success(targetParentId ? 'Dokumen dijadikan sub-halaman.' : 'Dokumen dipindahkan ke root.');
   };
 
   const handleExport = () => {
@@ -274,6 +392,9 @@ export function useWorkspacePagesCrud({
     handleUpdatePage,
     handleRenamePage,
     handleDeletePage,
+    handleRestorePage,
+    handlePermanentDeletePage,
+    handleMovePage,
     handleExport,
     handleImport
   };

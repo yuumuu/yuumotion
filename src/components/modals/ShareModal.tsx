@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Dialog, Button, Switch, toast } from '../ui';
 import { Globe, Copy, Check, Link as LinkIcon } from '@phosphor-icons/react';
 
@@ -19,7 +19,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const shareUrl = shareToken
-    ? `${window.location.origin}/#share/${shareToken}`
+    ? `${window.location.origin}/share/${shareToken}`
     : '';
 
   const handleCopy = async () => {

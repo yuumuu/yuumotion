@@ -12,6 +12,7 @@ import { pageRoutes } from './routes/pages';
 import { uploadRoutes } from './routes/uploads';
 import { eventRoutes } from './routes/events';
 import { notificationRoutes } from './routes/notifications';
+import { publicShareRoutes } from './routes/publicShare';
 
 export const app = new Hono();
 
@@ -34,6 +35,7 @@ app.route('/api/pages', pageRoutes);
 app.route('/api/uploads', uploadRoutes);
 app.route('/api/events', eventRoutes);
 app.route('/api/notifications', notificationRoutes);
+app.route('/api/public', publicShareRoutes);
 
 app.use('/assets/*', async (c, next) => {
   await next();

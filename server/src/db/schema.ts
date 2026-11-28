@@ -2,6 +2,7 @@ import {
   mysqlTable,
   varchar,
   text,
+  mediumtext,
   int,
   bigint,
   boolean,
@@ -84,7 +85,7 @@ export const pages = mysqlTable('pages', {
   title: varchar('title', { length: 200 }).notNull(),
   icon: varchar('icon', { length: 16 }),
   coverImage: text('cover_image'),
-  contentHtml: text('content_html').notNull(),
+  contentHtml: mediumtext('content_html').notNull(),
   shareToken: varchar('share_token', { length: 64 }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull()
