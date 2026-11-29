@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, Context } from 'hono';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { setCookie, deleteCookie } from 'hono/cookie';
@@ -41,6 +41,36 @@ function safeCompareSecret(input: string, expected: string): boolean {
   const hashA = crypto.createHash('sha256').update(input).digest();
   const hashB = crypto.createHash('sha256').update(expected).digest();
   return crypto.timingSafeEqual(hashA, hashB);
+}
+
+async function recordAdminAudit(c: Context, action: string, summary: string): Promise<void> {
+  try {
+    const access = await resolveSystemAdminAccess(c);
+    await db.insert(activities).values({
+      id: `act-adm-${crypto.randomUUID().slice(0, 8)}`,
+      workspaceId: 'system-admin',
+      boardId: null,
+      cardId: null,
+      userId: 'system-admin',
+      userName: access.email || 'Admin Key',
+      action: `admin_${action}`,
+      summary,
+      createdAt: Date.now()
+    });
+  } catch {
+    // Jangan gagalkan aksi utama jika pencatatan log mengalami gangguan
+  }
+}
+
+async function isSelfAdminUser(c: Context, targetUserId: string): Promise<boolean> {
+  const access = await resolveSystemAdminAccess(c);
+  if (!access.email) return false;
+  const rows = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, targetUserId))
+    .limit(1);
+  return (rows[0]?.email || '').trim().toLowerCase() === access.email.trim().toLowerCase();
 }
 
 adminRoutes.get('/session', async (c) => {
@@ -222,6 +252,8 @@ adminRoutes.get('/data/:table', async (c) => {
   }
 
   const q = (c.req.query('q') || '').trim().toLowerCase();
+  const sortBy = (c.req.query('sortBy') || '').trim();
+  const sortDir = c.req.query('sortDir') === 'asc' ? 1 : -1;
   const limit = Math.min(Math.max(Number(c.req.query('limit') || 50), 1), 200);
   const offset = Math.max(Number(c.req.query('offset') || 0), 0);
 
@@ -235,18 +267,34 @@ adminRoutes.get('/data/:table', async (c) => {
       )
     : rows;
 
+  const sorted =
+    sortBy && filtered.length > 0 && sortBy in filtered[0]
+      ? [...filtered].sort((a, b) => {
+          const va = a[sortBy];
+          const vb = b[sortBy];
+          if (va === vb) return 0;
+          if (va === null || va === undefined) return 1;
+          if (vb === null || vb === undefined) return -1;
+          if (typeof va === 'number' && typeof vb === 'number') {
+            return (va - vb) * sortDir;
+          }
+          return String(va).localeCompare(String(vb)) * sortDir;
+        })
+      : filtered;
+
   return c.json({
     table,
-    total: filtered.length,
+    total: sorted.length,
     limit,
     offset,
-    rows: filtered.slice(offset, offset + limit)
+    rows: sorted.slice(offset, offset + limit)
   });
 });
 
 adminRoutes.post('/seed', async (c) => {
   const body = await c.req.json<{ force?: boolean }>().catch(() => ({ force: false }));
   const result = await seedDatabase({ force: body.force ?? true });
+  await recordAdminAudit(c, 'seed_demo', 'Menjalankan seeder data demo database');
   return c.json(result);
 });
 
@@ -278,6 +326,7 @@ adminRoutes.post('/users', async (c) => {
     createdAt: Date.now()
   });
 
+  await recordAdminAudit(c, 'create_user', `Membuat akun pengguna baru: ${email}`);
   return c.json({ ok: true, id, email, name }, 201);
 });
 
@@ -285,7 +334,11 @@ adminRoutes.patch('/users/:id/status', async (c) => {
   const id = c.req.param('id');
   const body = await c.req.json<{ status?: string }>();
   const nextStatus = body.status === 'suspended' ? 'suspended' : 'active';
+  if (nextStatus === 'suspended' && (await isSelfAdminUser(c, id))) {
+    return c.json({ error: 'Tidak dapat menonaktifkan akun admin yang sedang Anda gunakan.' }, 400);
+  }
   await db.update(users).set({ status: nextStatus }).where(eq(users.id, id));
+  await recordAdminAudit(c, 'user_status', `Mengubah status user ${id} menjadi ${nextStatus}`);
   return c.json({ ok: true, id, status: nextStatus });
 });
 
@@ -298,6 +351,7 @@ adminRoutes.post('/users/:id/reset-password', async (c) => {
   }
   const passwordHash = await bcrypt.hash(password, 10);
   await db.update(users).set({ passwordHash }).where(eq(users.id, id));
+  await recordAdminAudit(c, 'reset_password', `Mereset password untuk user ${id}`);
   return c.json({ ok: true, id });
 });
 
@@ -331,7 +385,24 @@ adminRoutes.get('/shares', async (c) => {
     }))
   ].sort((a, b) => b.updatedAt - a.updatedAt);
 
-  return c.json({ shares: items });
+  const q = (c.req.query('q') || '').trim().toLowerCase();
+  const limit = Math.min(Math.max(Number(c.req.query('limit') || 25), 1), 200);
+  const offset = Math.max(Number(c.req.query('offset') || 0), 0);
+  const filtered = q
+    ? items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.workspaceName.toLowerCase().includes(q) ||
+          String(item.shareToken || '').toLowerCase().includes(q)
+      )
+    : items;
+
+  return c.json({
+    total: filtered.length,
+    limit,
+    offset,
+    shares: filtered.slice(offset, offset + limit)
+  });
 });
 
 adminRoutes.delete('/shares/:entityType/:id', async (c) => {
@@ -339,10 +410,12 @@ adminRoutes.delete('/shares/:entityType/:id', async (c) => {
   const id = c.req.param('id');
   if (entityType === 'board') {
     await db.update(boards).set({ shareToken: null }).where(eq(boards.id, id));
+    await recordAdminAudit(c, 'revoke_share', `Mencabut tautan publik board ${id}`);
     return c.json({ ok: true, entityType, id });
   }
   if (entityType === 'page') {
     await db.update(pages).set({ shareToken: null }).where(eq(pages.id, id));
+    await recordAdminAudit(c, 'revoke_share', `Mencabut tautan publik halaman ${id}`);
     return c.json({ ok: true, entityType, id });
   }
   return c.json({ error: 'Tipe entitas share tidak valid.' }, 400);
@@ -357,6 +430,7 @@ adminRoutes.get('/settings', async (c) => {
 adminRoutes.put('/settings', async (c) => {
   const body = await c.req.json<Partial<SystemConfigPayload>>();
   const updated = await saveSystemConfig(body);
+  await recordAdminAudit(c, 'update_settings', 'Memperbarui system broadcast / feature flags');
   return c.json(updated);
 });
 
@@ -390,6 +464,9 @@ adminRoutes.delete('/data/:table/:id', async (c) => {
 
   switch (table) {
     case 'users': {
+      if (await isSelfAdminUser(c, id)) {
+        return c.json({ error: 'Tidak dapat menghapus akun admin yang sedang Anda gunakan.' }, 400);
+      }
       await db.delete(workspaceMembers).where(eq(workspaceMembers.userId, id));
       await db.delete(users).where(eq(users.id, id));
       break;
@@ -440,5 +517,6 @@ adminRoutes.delete('/data/:table/:id', async (c) => {
       return c.json({ error: `Tabel '${table}' tidak mendukung penghapusan.` }, 400);
   }
 
+  await recordAdminAudit(c, 'delete_row', `Menghapus baris ${id} dari tabel ${table}`);
   return c.json({ ok: true, table, id });
 });

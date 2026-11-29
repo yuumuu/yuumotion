@@ -90,6 +90,13 @@ export const App: React.FC = () => {
     message: string;
     tone: 'info' | 'warning' | 'success';
   } | null>(null);
+  const [featureFlags, setFeatureFlags] = useState({
+    focusTimer: true,
+    dailyHabits: true,
+    publicSharing: true,
+    docsToKanban: true,
+    registration: true
+  });
   const [broadcastDismissed, setBroadcastDismissed] = useState(false);
 
   useEffect(() => {
@@ -98,6 +105,9 @@ export const App: React.FC = () => {
       .then((cfg) => {
         if (cfg?.broadcast?.enabled && cfg.broadcast.message) {
           setSystemBroadcast(cfg.broadcast);
+        }
+        if (cfg?.featureFlags) {
+          setFeatureFlags(cfg.featureFlags);
         }
       })
       .catch(() => {
@@ -480,6 +490,12 @@ export const App: React.FC = () => {
           onNavigateApp={() => goToRoute(hasActiveSession() ? 'app' : 'auth')}
           onNavigateAuth={() => goToRoute('auth')}
           onNavigateLanding={() => goToRoute('landing')}
+          onOpenWorkspace={(wsId) => {
+            setActiveWorkspaceId(wsId, currentUser);
+            setActiveWorkspaceIdState(wsId);
+            setActiveTarget({ type: 'workspace', id: wsId });
+            goToRoute(hasActiveSession() ? 'app' : 'auth');
+          }}
         />
       </Suspense>
     );
@@ -520,6 +536,7 @@ export const App: React.FC = () => {
             setActiveSession(true);
             goToRoute('app');
           }}
+          allowRegistration={featureFlags.registration}
         />
       </Suspense>
     );
@@ -666,7 +683,7 @@ export const App: React.FC = () => {
           onNavigateToLanding={() => goToRoute('landing')}
           onSelectWorkspaceOverview={() => setActiveTarget({ type: 'workspace', id: activeWorkspace.id })}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-          onOpenShare={() => setIsShareModalOpen(true)}
+          onOpenShare={featureFlags.publicSharing ? () => setIsShareModalOpen(true) : undefined}
           onOpenSettings={openSettingsTab}
           onSelectOnlineUser={(u) => setSelectedProfileMember(u)}
           notifications={notifications}
@@ -674,6 +691,7 @@ export const App: React.FC = () => {
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onSelectNotification={handleSelectNotification}
           focusTarget={focusTarget}
+          showFocusTimer={featureFlags.focusTimer}
         />
 
         {/* Split-View Container for Main Canvas & Push Inspector */}
@@ -730,11 +748,15 @@ export const App: React.FC = () => {
                   }}
                   onUpdatePage={handleUpdatePage}
                   onSelectPage={(pageId) => setActiveTarget({ type: 'page', id: pageId })}
-                  onCreateCardsFromChecklist={(titles) => {
-                    const targetCol = activeBoard.columns[0];
-                    if (!targetCol) return;
-                    titles.forEach((t) => handleAddCard(targetCol.id, t));
-                  }}
+                  onCreateCardsFromChecklist={
+                    featureFlags.docsToKanban
+                      ? (titles) => {
+                          const targetCol = activeBoard.columns[0];
+                          if (!targetCol) return;
+                          titles.forEach((t) => handleAddCard(targetCol.id, t));
+                        }
+                      : undefined
+                  }
                 />
               </Suspense>
             ) : (

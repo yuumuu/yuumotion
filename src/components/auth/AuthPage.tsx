@@ -22,6 +22,7 @@ interface AuthPageProps {
   onUserChange: (user: AuthUser) => void;
   onNavigateHome: () => void;
   onEnterApp: () => void;
+  allowRegistration?: boolean;
 }
 
 const AVATAR_COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#06B6D4'];
@@ -30,7 +31,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   currentUser,
   onUserChange,
   onNavigateHome,
-  onEnterApp
+  onEnterApp,
+  allowRegistration = true
 }) => {
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [name, setName] = useState(currentUser.name);
@@ -222,20 +224,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             >
               Masuk
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab('register');
-                setErrorMsg(null);
-              }}
-              className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 cursor-pointer ${
-                tab === 'register'
-                  ? 'bg-surface text-project-solid shadow-2xs'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              Daftar Akun Baru
-            </button>
+            {allowRegistration && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('register');
+                  setErrorMsg(null);
+                }}
+                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 cursor-pointer ${
+                  tab === 'register'
+                    ? 'bg-surface text-project-solid shadow-2xs'
+                    : 'text-muted hover:text-text'
+                }`}
+              >
+                Daftar Akun Baru
+              </button>
+            )}
           </div>
 
           {errorMsg && (

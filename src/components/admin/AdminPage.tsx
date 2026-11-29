@@ -23,6 +23,8 @@ import {
   X,
   CaretLeft,
   CaretRight,
+  CaretUp,
+  CaretDown,
   LinkSimple,
   SlidersHorizontal,
   UserPlus,
@@ -38,6 +40,7 @@ interface AdminPageProps {
   onNavigateApp: () => void;
   onNavigateAuth: () => void;
   onNavigateLanding: () => void;
+  onOpenWorkspace?: (workspaceId: string) => void;
 }
 
 type AdminTab =
@@ -177,7 +180,8 @@ function formatCell(value: unknown, key: string): string {
 export const AdminPage: React.FC<AdminPageProps> = ({
   onNavigateApp,
   onNavigateAuth,
-  onNavigateLanding
+  onNavigateLanding,
+  onOpenWorkspace
 }) => {
   const [session, setSession] = useState<SessionState>({
     loading: true,
@@ -210,11 +214,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [tableRows, setTableRows] = useState<Record<string, unknown>[]>([]);
   const [tableTotal, setTableTotal] = useState(0);
   const [tableOffset, setTableOffset] = useState(0);
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [sortBy, setSortBy] = useState<string>('');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [sharesTotal, setSharesTotal] = useState(0);
+  const [sharesOffset, setSharesOffset] = useState(0);
+  const [localOffset, setLocalOffset] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [inspectRow, setInspectRow] = useState<Record<string, unknown> | null>(null);
+  const [inspectMode, setInspectMode] = useState<'preview' | 'json'>('json');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -225,8 +236,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [newUserForm, setNewUserForm] = useState({ name: '', email: '', password: '' });
   const [resetPwTarget, setResetPwTarget] = useState<{ id: string; email: string } | null>(null);
   const [resetPwValue, setResetPwValue] = useState('');
-
-  const PAGE_LIMIT = 50;
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -305,16 +314,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         const res = await apiClient.admin.overview();
         setOverviewData(res);
       } else if (activeTab === 'shares') {
-        const res = await apiClient.admin.listShares();
+        const res = await apiClient.admin.listShares({
+          q: searchQuery.trim() || undefined,
+          limit: pageSize,
+          offset: sharesOffset
+        });
         setSharesList(res.shares);
+        setSharesTotal(res.total);
       } else if (activeTab === 'settings') {
         const res = await apiClient.admin.getSettings();
         setSettingsState(res);
       } else {
         const res = await apiClient.admin.listTable(activeTab, {
           q: searchQuery.trim() || undefined,
-          limit: PAGE_LIMIT,
-          offset: tableOffset
+          limit: pageSize,
+          offset: tableOffset,
+          sortBy: sortBy || undefined,
+          sortDir
         });
         setTableRows(res.rows);
         setTableTotal(res.total);
@@ -325,7 +341,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     } finally {
       setLoadingData(false);
     }
-  }, [activeTab, session.authorized, searchQuery, tableOffset, loadLocalStorageSnapshot]);
+  }, [
+    activeTab,
+    session.authorized,
+    searchQuery,
+    tableOffset,
+    sharesOffset,
+    pageSize,
+    sortBy,
+    sortDir,
+    loadLocalStorageSnapshot
+  ]);
 
   useEffect(() => {
     void loadActiveTabData();
@@ -738,6 +764,107 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     );
   };
 
+  const handleSortColumn = (col: string) => {
+    if (activeTab === 'local_storage') return;
+    if (sortBy === col) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(col);
+      setSortDir('asc');
+    }
+    setTableOffset(0);
+  };
+
+  const handleExportCsv = (rows: Record<string, unknown>[], filenamePrefix: string) => {
+    if (rows.length === 0) return;
+    const keys = Object.keys(rows[0]);
+    const escapeCsv = (val: unknown) => {
+      const raw = val === null || val === undefined ? '' : typeof val === 'object' ? JSON.stringify(val) : String(val);
+      return `"${raw.replace(/"/g, '""')}"`;
+    };
+    const lines = [keys.join(','), ...rows.map((r) => keys.map((k) => escapeCsv(r[k])).join(','))];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `yuumotion-${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`CSV ${filenamePrefix} berhasil diunduh.`);
+  };
+
+  const renderPaginationBar = (total: number, offset: number, onOffsetChange: (next: number) => void) => {
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const currentPage = Math.min(totalPages, Math.floor(offset / pageSize) + 1);
+    const startIdx = total === 0 ? 0 : offset + 1;
+    const endIdx = Math.min(offset + pageSize, total);
+
+    const pageNumbers: number[] = [];
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(totalPages, startPage + 4);
+    for (let p = startPage; p <= endPage; p += 1) pageNumbers.push(p);
+
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/40 px-4 py-2.5 text-xs text-muted">
+        <div className="flex items-center gap-3">
+          <span>
+            Menampilkan {startIdx} sampai {endIdx} dari {total} baris
+          </span>
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              onOffsetChange(0);
+            }}
+            className="rounded-lg border border-border bg-surface px-2 py-1 text-[11px] text-text cursor-pointer"
+            aria-label="Jumlah baris per halaman"
+          >
+            {[10, 25, 50, 100].map((sz) => (
+              <option key={sz} value={sz}>
+                {sz} / hal
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => onOffsetChange(Math.max(0, offset - pageSize))}
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-text disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <CaretLeft size={13} />
+            Prev
+          </button>
+          {pageNumbers.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => onOffsetChange((p - 1) * pageSize)}
+              className={`min-w-[28px] rounded-lg border px-2 py-1 text-[11px] font-medium cursor-pointer ${
+                p === currentPage
+                  ? 'border-project-solid bg-project-solid text-white'
+                  : 'border-border bg-surface text-text hover:bg-bg'
+              }`}
+            >
+              {p}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => onOffsetChange(offset + pageSize)}
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-text disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Next
+            <CaretRight size={13} />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderSharesAudit = () => {
     if (loadingData) {
       return (
@@ -817,6 +944,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </table>
             </div>
           )}
+          {sharesTotal > 0 && renderPaginationBar(sharesTotal, sharesOffset, setSharesOffset)}
         </div>
       </div>
     );
@@ -974,7 +1102,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   );
 
   const renderTable = () => {
-    const rows = activeTab === 'local_storage' ? localStorageRows : tableRows;
+    const isLocal = activeTab === 'local_storage';
+    const fullRows = isLocal ? localStorageRows : tableRows;
+    const rows = isLocal ? localStorageRows.slice(localOffset, localOffset + pageSize) : tableRows;
+    const totalCount = isLocal ? fullRows.length : tableTotal;
+
     if (loadingData) {
       return (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center text-xs text-muted">
@@ -991,10 +1123,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       );
     }
 
-    const columnsList =
-      activeTab === 'local_storage'
-        ? ['key', 'size', 'preview']
-        : Object.keys(rows[0]).filter((k) => k !== 'contentHtml' && k !== 'description').slice(0, 7);
+    const columnsList = isLocal
+      ? ['key', 'size', 'preview']
+      : Object.keys(rows[0]).filter((k) => k !== 'contentHtml' && k !== 'description').slice(0, 7);
 
     return (
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card-rest">
@@ -1004,7 +1135,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <tr className="border-b border-border bg-bg/60 text-[11px] font-semibold uppercase tracking-wider text-muted">
                 {columnsList.map((col) => (
                   <th key={col} className="whitespace-nowrap px-4 py-3">
-                    {col}
+                    <button
+                      type="button"
+                      onClick={() => handleSortColumn(col)}
+                      className={`inline-flex items-center gap-1 uppercase ${
+                        isLocal ? 'cursor-default' : 'hover:text-text cursor-pointer'
+                      }`}
+                    >
+                      {col}
+                      {!isLocal && sortBy === col && (
+                        sortDir === 'asc' ? <CaretUp size={11} /> : <CaretDown size={11} />
+                      )}
+                    </button>
                   </th>
                 ))}
                 <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>
@@ -1068,9 +1210,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             </button>
                           </>
                         )}
+                        {activeTab === 'workspaces' && onOpenWorkspace && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenWorkspace(rowId)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-project-solid/30 bg-project-accent/60 px-2.5 py-1 text-[11px] font-semibold text-project-solid hover:bg-project-accent cursor-pointer"
+                            title="Masuk ke workspace sebagai viewer"
+                          >
+                            <ArrowSquareOut size={13} />
+                            Masuk
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => setInspectRow(row)}
+                          onClick={() => {
+                            setInspectRow(row);
+                            setInspectMode(
+                              typeof row.contentHtml === 'string' ||
+                                (typeof row.mimeType === 'string' && row.mimeType.startsWith('image/'))
+                                ? 'preview'
+                                : 'json'
+                            );
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-[11px] font-medium text-text hover:bg-project-accent/40 cursor-pointer"
                         >
                           <Eye size={13} />
@@ -1112,34 +1273,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </table>
         </div>
 
-        {activeTab !== 'local_storage' && tableTotal > PAGE_LIMIT && (
-          <div className="flex items-center justify-between border-t border-border bg-bg/40 px-4 py-2.5 text-xs text-muted">
-            <span>
-              Menampilkan {tableOffset + 1} sampai {Math.min(tableOffset + PAGE_LIMIT, tableTotal)} dari{' '}
-              {tableTotal} baris
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={tableOffset === 0}
-                onClick={() => setTableOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-text disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <CaretLeft size={13} />
-                Prev
-              </button>
-              <button
-                type="button"
-                disabled={tableOffset + PAGE_LIMIT >= tableTotal}
-                onClick={() => setTableOffset((prev) => prev + PAGE_LIMIT)}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-text disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                Next
-                <CaretRight size={13} />
-              </button>
-            </div>
-          </div>
-        )}
+        {renderPaginationBar(totalCount, isLocal ? localOffset : tableOffset, isLocal ? setLocalOffset : setTableOffset)}
       </div>
     );
   };
@@ -1347,6 +1481,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           onClick={() => {
                             setActiveTab(tab.id);
                             setTableOffset(0);
+                            setSharesOffset(0);
+                            setLocalOffset(0);
+                            setSortBy('');
                             setSearchQuery('');
                           }}
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
@@ -1422,6 +1559,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           Tambah User
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleExportCsv(
+                            activeTab === 'local_storage' ? localStorageRows : tableRows,
+                            activeTab
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text hover:bg-project-accent/40 cursor-pointer"
+                      >
+                        <DownloadSimple size={14} />
+                        Export CSV
+                      </button>
                       {activeTab !== 'local_storage' && (
                         <div className="relative w-full sm:w-64">
                           <MagnifyingGlass
@@ -1461,9 +1611,34 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-              <h3 className="font-display text-sm font-bold">
-                Detail Data ({String(inspectRow.id || inspectRow.key || 'Record')})
-              </h3>
+              <div className="flex items-center gap-3">
+                <h3 className="font-display text-sm font-bold">
+                  Detail Data ({String(inspectRow.id || inspectRow.key || 'Record')})
+                </h3>
+                {(typeof inspectRow.contentHtml === 'string' ||
+                  (typeof inspectRow.mimeType === 'string' && inspectRow.mimeType.startsWith('image/'))) && (
+                  <div className="inline-flex rounded-lg border border-border bg-bg p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setInspectMode('preview')}
+                      className={`rounded-md px-2.5 py-0.5 font-medium cursor-pointer ${
+                        inspectMode === 'preview' ? 'bg-project-solid text-white' : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      Pratinjau
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectMode('json')}
+                      className={`rounded-md px-2.5 py-0.5 font-medium cursor-pointer ${
+                        inspectMode === 'json' ? 'bg-project-solid text-white' : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      JSON Mentah
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setInspectRow(null)}
@@ -1473,9 +1648,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </button>
             </div>
             <div className="overflow-y-auto p-5">
-              <pre className="whitespace-pre-wrap break-words rounded-xl border border-border bg-bg p-4 font-mono text-[11px] leading-relaxed text-text">
-                {JSON.stringify(inspectRow, null, 2)}
-              </pre>
+              {inspectMode === 'preview' && typeof inspectRow.contentHtml === 'string' ? (
+                <iframe
+                  title="Pratinjau Dokumen"
+                  sandbox=""
+                  srcDoc={`<!doctype html><html><head><style>body{font-family:system-ui,sans-serif;font-size:14px;line-height:1.6;padding:12px;color:#1e293b;margin:0}h1,h2,h3{margin-top:0.5em}pre{background:#f1f5f9;padding:8px;border-radius:6px;overflow:auto}</style></head><body>${inspectRow.contentHtml}</body></html>`}
+                  className="h-80 w-full rounded-xl border border-border bg-white"
+                />
+              ) : inspectMode === 'preview' &&
+                typeof inspectRow.mimeType === 'string' &&
+                inspectRow.mimeType.startsWith('image/') &&
+                typeof inspectRow.storageUrl === 'string' ? (
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-bg p-4">
+                  <img
+                    src={inspectRow.storageUrl}
+                    alt={String(inspectRow.fileName || 'Upload preview')}
+                    className="max-h-72 rounded-lg object-contain"
+                  />
+                  <span className="text-xs text-muted">{String(inspectRow.fileName || '')}</span>
+                </div>
+              ) : (
+                <pre className="whitespace-pre-wrap break-words rounded-xl border border-border bg-bg p-4 font-mono text-[11px] leading-relaxed text-text">
+                  {JSON.stringify(inspectRow, null, 2)}
+                </pre>
+              )}
             </div>
           </div>
         </div>

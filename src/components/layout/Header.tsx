@@ -43,6 +43,7 @@ interface HeaderProps {
   onMarkAllNotificationsRead?: () => void;
   onSelectNotification?: (item: NotificationItem) => void;
   focusTarget?: { title: string; nonce: number } | null;
+  showFocusTimer?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -67,7 +68,8 @@ export const Header: React.FC<HeaderProps> = ({
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   onSelectNotification,
-  focusTarget
+  focusTarget,
+  showFocusTimer = true
 }) => {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 56, right: 16 });
@@ -172,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Bagikan</span>
           </button>
         )}
-        <FocusTimerWidget externalTarget={focusTarget} />
+        {showFocusTimer && <FocusTimerWidget externalTarget={focusTarget} />}
         {onlineUsers.length > 0 && (
           <div className="hidden sm:flex items-center -space-x-1.5 mr-0.5">
             {onlineUsers.slice(0, 4).map((u) => (

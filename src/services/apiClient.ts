@@ -143,11 +143,16 @@ export const apiClient = {
         recentUsers: Record<string, unknown>[];
         recentActivities: Record<string, unknown>[];
       }>('/admin/overview'),
-    listTable: (table: string, params?: { q?: string; limit?: number; offset?: number }) => {
+    listTable: (
+      table: string,
+      params?: { q?: string; limit?: number; offset?: number; sortBy?: string; sortDir?: 'asc' | 'desc' }
+    ) => {
       const sp = new URLSearchParams();
       if (params?.q) sp.set('q', params.q);
       if (params?.limit) sp.set('limit', String(params.limit));
       if (params?.offset !== undefined) sp.set('offset', String(params.offset));
+      if (params?.sortBy) sp.set('sortBy', params.sortBy);
+      if (params?.sortDir) sp.set('sortDir', params.sortDir);
       const qs = sp.toString();
       return request<{
         table: string;
@@ -179,8 +184,16 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify({ password })
       }),
-    listShares: () =>
-      request<{
+    listShares: (params?: { q?: string; limit?: number; offset?: number }) => {
+      const sp = new URLSearchParams();
+      if (params?.q) sp.set('q', params.q);
+      if (params?.limit) sp.set('limit', String(params.limit));
+      if (params?.offset !== undefined) sp.set('offset', String(params.offset));
+      const qs = sp.toString();
+      return request<{
+        total: number;
+        limit: number;
+        offset: number;
         shares: Array<{
           id: string;
           entityType: 'board' | 'page';
@@ -190,7 +203,8 @@ export const apiClient = {
           shareToken: string;
           updatedAt: number;
         }>;
-      }>('/admin/shares'),
+      }>(`/admin/shares${qs ? `?${qs}` : ''}`);
+    },
     revokeShare: (entityType: 'board' | 'page', id: string) =>
       request<{ ok: boolean }>(`/admin/shares/${entityType}/${encodeURIComponent(id)}`, {
         method: 'DELETE'
