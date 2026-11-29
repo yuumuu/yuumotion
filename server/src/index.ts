@@ -24,6 +24,11 @@ app.use(
   })
 );
 
+app.use('/api/*', async (c, next) => {
+  await next();
+  c.res.headers.set('Cache-Control', 'no-store');
+});
+
 app.get('/api/health', (c) => {
   return c.json({ ok: true, runtime: 'hono-wasmer-mysql', timestamp: Date.now() });
 });
@@ -44,11 +49,20 @@ app.use('/assets/*', async (c, next) => {
   }
 });
 
+app.use('/*', async (c, next) => {
+  await next();
+  const pathReq = c.req.path;
+  if (pathReq === '/' || pathReq.endsWith('.html')) {
+    c.res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  }
+});
+
 app.use('/*', serveStatic({ root: './dist' }));
 
 app.get('*', async (c) => {
   try {
     const html = await fs.readFile(path.resolve('./dist/index.html'), 'utf-8');
+    c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
     return c.html(html);
   } catch {
     return c.text('Yuumotion API running. Build frontend dist/ untuk SPA.', 404);

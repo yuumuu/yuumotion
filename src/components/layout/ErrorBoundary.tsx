@@ -1,4 +1,4 @@
-﻿import { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { Warning, ArrowClockwise, Trash } from '@phosphor-icons/react';
 
 interface Props {
@@ -22,6 +22,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Yuumotion Uncaught Application Error:', error, errorInfo);
+    const msg = error?.message || '';
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('ChunkLoadError');
+    if (isChunkError && !sessionStorage.getItem('yuumotion_chunk_reload')) {
+      sessionStorage.setItem('yuumotion_chunk_reload', '1');
+      window.location.reload();
+    }
   }
 
   private handleReload = () => {
@@ -30,11 +39,12 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleResetStorage = () => {
     try {
-      localStorage.removeItem('yuumotion_workspaces_list');
-      localStorage.removeItem('yuumotion_active_workspace_id');
-      localStorage.removeItem('yuumotion_preferences');
-      localStorage.removeItem('yuumotion_board');
-      localStorage.removeItem('yuumotion_auth_user');
+      const toRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('yuumotion_')) toRemove.push(k);
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
     } catch {}
     window.location.reload();
   };
