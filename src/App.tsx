@@ -45,6 +45,7 @@ import { AppModals } from './components/layout/AppModals';
 import { SeoHead } from './components/layout/SeoHead';
 import { ToastContainer, LoadingScreen, WorkspaceSkeleton } from './components/ui';
 import { usePreferences } from './context/PreferencesContext';
+import { apiClient } from './services/apiClient';
 import { Plus, Kanban, FileText, UserPlus } from '@phosphor-icons/react';
 
 const LandingPage = React.lazy(() => import('./components/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
@@ -84,6 +85,25 @@ export const App: React.FC = () => {
     | { status: 'page'; page: NotionPage }
     | { status: 'not-found' }
   >({ status: 'idle' });
+  const [systemBroadcast, setSystemBroadcast] = useState<{
+    enabled: boolean;
+    message: string;
+    tone: 'info' | 'warning' | 'success';
+  } | null>(null);
+  const [broadcastDismissed, setBroadcastDismissed] = useState(false);
+
+  useEffect(() => {
+    apiClient
+      .systemConfig()
+      .then((cfg) => {
+        if (cfg?.broadcast?.enabled && cfg.broadcast.message) {
+          setSystemBroadcast(cfg.broadcast);
+        }
+      })
+      .catch(() => {
+        // Abaikan jika offline / mode lokal
+      });
+  }, []);
 
   const openSettingsTab = (tab: SettingsTab) => {
     setSettingsTab(tab);
@@ -610,6 +630,26 @@ export const App: React.FC = () => {
 
       {/* Panel 3: Main App Area */}
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+        {systemBroadcast?.enabled && systemBroadcast.message && !broadcastDismissed && (
+          <div
+            className={`flex items-center justify-between gap-3 border-b px-4 py-1.5 text-xs font-medium ${
+              systemBroadcast.tone === 'warning'
+                ? 'border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                : systemBroadcast.tone === 'success'
+                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                  : 'border-project-solid/20 bg-project-accent/60 text-text'
+            }`}
+          >
+            <span className="truncate">{systemBroadcast.message}</span>
+            <button
+              type="button"
+              onClick={() => setBroadcastDismissed(true)}
+              className="shrink-0 rounded px-1.5 py-0.5 text-[11px] opacity-75 hover:opacity-100 cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
         <Header
           board={activeBoard}
           activePage={activePage}

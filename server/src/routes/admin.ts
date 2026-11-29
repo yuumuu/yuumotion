@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { setCookie, deleteCookie } from 'hono/cookie';
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { seedDatabase } from '../db/seed';
+import { getSystemConfig, saveSystemConfig, SystemConfigPayload } from '../lib/systemSettings';
 import {
   users,
   workspaces,
@@ -78,6 +80,7 @@ const safeUserColumns = {
   id: users.id,
   name: users.name,
   email: users.email,
+  status: users.status,
   oauthProvider: users.oauthProvider,
   oauthId: users.oauthId,
   avatar: users.avatar,
@@ -125,7 +128,14 @@ adminRoutes.get('/overview', async (c) => {
     notificationsCount,
     uploadsStats,
     recentUsers,
-    recentActivities
+    recentActivities,
+    allCards,
+    allMembers,
+    allPages,
+    allUsersDates,
+    allActivitiesDates,
+    sharedBoards,
+    sharedPages
   ] = await Promise.all([
     db.select({ count: sql<number>`count(*)` }).from(users),
     db.select({ count: sql<number>`count(*)` }).from(workspaces),
@@ -138,8 +148,48 @@ adminRoutes.get('/overview', async (c) => {
     db.select({ count: sql<number>`count(*)` }).from(notifications),
     db.select({ count: sql<number>`count(*)`, totalBytes: sql<number>`coalesce(sum(${uploads.size}), 0)` }).from(uploads),
     db.select(safeUserColumns).from(users).orderBy(desc(users.createdAt)).limit(8),
-    db.select().from(activities).orderBy(desc(activities.createdAt)).limit(12)
+    db.select().from(activities).orderBy(desc(activities.createdAt)).limit(12),
+    db.select({ priority: cards.priority, updatedAt: cards.updatedAt }).from(cards),
+    db.select({ role: workspaceMembers.role }).from(workspaceMembers),
+    db.select({ createdAt: pages.createdAt }).from(pages),
+    db.select({ createdAt: users.createdAt }).from(users),
+    db.select({ createdAt: activities.createdAt }).from(activities),
+    db.select({ count: sql<number>`count(*)` }).from(boards).where(isNotNull(boards.shareToken)),
+    db.select({ count: sql<number>`count(*)` }).from(pages).where(isNotNull(pages.shareToken))
   ]);
+
+  const priorityBreakdown = { urgent: 0, high: 0, medium: 0, low: 0 };
+  for (const row of allCards) {
+    const p = (row.priority || 'medium') as keyof typeof priorityBreakdown;
+    if (p in priorityBreakdown) priorityBreakdown[p] += 1;
+  }
+
+  const roleBreakdown = { owner: 0, admin: 0, member: 0, viewer: 0 };
+  for (const row of allMembers) {
+    const r = (row.role || 'member') as keyof typeof roleBreakdown;
+    if (r in roleBreakdown) roleBreakdown[r] += 1;
+  }
+
+  // Seri aktivitas 7 hari terakhir
+  const dayMs = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const seriesMap = new Map<string, { date: string; label: string; users: number; cards: number; pages: number; activities: number }>();
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date(now - i * dayMs);
+    const key = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' });
+    seriesMap.set(key, { date: key, label, users: 0, cards: 0, pages: 0, activities: 0 });
+  }
+  const bucketDate = (ts: number, field: 'users' | 'cards' | 'pages' | 'activities') => {
+    if (!ts) return;
+    const key = new Date(ts).toISOString().slice(0, 10);
+    const bucket = seriesMap.get(key);
+    if (bucket) bucket[field] += 1;
+  };
+  allUsersDates.forEach((u) => bucketDate(u.createdAt, 'users'));
+  allCards.forEach((card) => bucketDate(card.updatedAt, 'cards'));
+  allPages.forEach((p) => bucketDate(p.createdAt, 'pages'));
+  allActivitiesDates.forEach((a) => bucketDate(a.createdAt, 'activities'));
 
   return c.json({
     counts: {
@@ -155,6 +205,10 @@ adminRoutes.get('/overview', async (c) => {
       uploads: Number(uploadsStats[0]?.count || 0)
     },
     totalUploadBytes: Number(uploadsStats[0]?.totalBytes || 0),
+    activeSharesCount: Number(sharedBoards[0]?.count || 0) + Number(sharedPages[0]?.count || 0),
+    priorityBreakdown,
+    roleBreakdown,
+    activitySeries: Array.from(seriesMap.values()),
     recentUsers,
     recentActivities
   });
@@ -194,6 +248,116 @@ adminRoutes.post('/seed', async (c) => {
   const body = await c.req.json<{ force?: boolean }>().catch(() => ({ force: false }));
   const result = await seedDatabase({ force: body.force ?? true });
   return c.json(result);
+});
+
+// Manajemen Akun Pengguna Langsung
+adminRoutes.post('/users', async (c) => {
+  const body = await c.req.json<{ name?: string; email?: string; password?: string }>();
+  const name = (body.name || '').trim();
+  const email = (body.email || '').trim().toLowerCase();
+  const password = body.password || '';
+
+  if (!name || !email || password.length < 6) {
+    return c.json({ error: 'Nama, email valid, dan password minimal 6 karakter wajib diisi.' }, 400);
+  }
+  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  if (existing.length > 0) {
+    return c.json({ error: 'Email sudah terdaftar.' }, 409);
+  }
+
+  const id = `usr-${crypto.randomUUID()}`;
+  const passwordHash = await bcrypt.hash(password, 10);
+  await db.insert(users).values({
+    id,
+    name,
+    email,
+    passwordHash,
+    avatar: name.charAt(0).toUpperCase(),
+    color: '#6366F1',
+    status: 'active',
+    createdAt: Date.now()
+  });
+
+  return c.json({ ok: true, id, email, name }, 201);
+});
+
+adminRoutes.patch('/users/:id/status', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json<{ status?: string }>();
+  const nextStatus = body.status === 'suspended' ? 'suspended' : 'active';
+  await db.update(users).set({ status: nextStatus }).where(eq(users.id, id));
+  return c.json({ ok: true, id, status: nextStatus });
+});
+
+adminRoutes.post('/users/:id/reset-password', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json<{ password?: string }>();
+  const password = body.password || '';
+  if (password.length < 6) {
+    return c.json({ error: 'Password baru minimal 6 karakter.' }, 400);
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  await db.update(users).set({ passwordHash }).where(eq(users.id, id));
+  return c.json({ ok: true, id });
+});
+
+// Audit Tautan Publik (Share Links)
+adminRoutes.get('/shares', async (c) => {
+  const [wsRows, sharedBoards, sharedPages] = await Promise.all([
+    db.select({ id: workspaces.id, name: workspaces.name }).from(workspaces),
+    db.select().from(boards).where(isNotNull(boards.shareToken)),
+    db.select().from(pages).where(isNotNull(pages.shareToken))
+  ]);
+  const wsMap = new Map(wsRows.map((w) => [w.id, w.name]));
+
+  const items = [
+    ...sharedBoards.map((b) => ({
+      id: b.id,
+      entityType: 'board' as const,
+      title: b.title,
+      workspaceId: b.workspaceId,
+      workspaceName: wsMap.get(b.workspaceId) || b.workspaceId,
+      shareToken: b.shareToken,
+      updatedAt: b.updatedAt
+    })),
+    ...sharedPages.map((p) => ({
+      id: p.id,
+      entityType: 'page' as const,
+      title: p.title,
+      workspaceId: p.workspaceId,
+      workspaceName: wsMap.get(p.workspaceId) || p.workspaceId,
+      shareToken: p.shareToken,
+      updatedAt: p.updatedAt
+    }))
+  ].sort((a, b) => b.updatedAt - a.updatedAt);
+
+  return c.json({ shares: items });
+});
+
+adminRoutes.delete('/shares/:entityType/:id', async (c) => {
+  const entityType = c.req.param('entityType');
+  const id = c.req.param('id');
+  if (entityType === 'board') {
+    await db.update(boards).set({ shareToken: null }).where(eq(boards.id, id));
+    return c.json({ ok: true, entityType, id });
+  }
+  if (entityType === 'page') {
+    await db.update(pages).set({ shareToken: null }).where(eq(pages.id, id));
+    return c.json({ ok: true, entityType, id });
+  }
+  return c.json({ error: 'Tipe entitas share tidak valid.' }, 400);
+});
+
+// System Broadcast & Feature Flags
+adminRoutes.get('/settings', async (c) => {
+  const config = await getSystemConfig();
+  return c.json(config);
+});
+
+adminRoutes.put('/settings', async (c) => {
+  const body = await c.req.json<Partial<SystemConfigPayload>>();
+  const updated = await saveSystemConfig(body);
+  return c.json(updated);
 });
 
 adminRoutes.get('/export', async (c) => {

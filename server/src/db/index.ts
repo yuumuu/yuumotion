@@ -46,6 +46,7 @@ const SCHEMA_STATEMENTS = [
     oauth_id VARCHAR(128),
     avatar VARCHAR(16) NOT NULL DEFAULT 'U',
     color VARCHAR(16) NOT NULL DEFAULT '#6366F1',
+    status VARCHAR(16) NOT NULL DEFAULT 'active',
     created_at BIGINT NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS workspaces (
@@ -147,6 +148,11 @@ const SCHEMA_STATEMENTS = [
     size INT NOT NULL,
     storage_url TEXT NOT NULL,
     created_at BIGINT NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS system_settings (
+    setting_key VARCHAR(64) PRIMARY KEY,
+    setting_value JSON NOT NULL,
+    updated_at BIGINT NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
 ];
 
@@ -181,6 +187,12 @@ export async function ensureSchema(): Promise<void> {
   if (!process.env.DATABASE_URL && !process.env.DB_HOST) return;
   for (const sql of SCHEMA_STATEMENTS) {
     await pool.query(sql);
+  }
+  // Migrasi aman untuk kolom tambahan pada tabel yang sudah ada sebelumnya
+  try {
+    await pool.query(`ALTER TABLE users ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'active'`);
+  } catch {
+    // Abaikan jika kolom status sudah ada
   }
   await ensureAdminAccount();
   await seedDatabase();

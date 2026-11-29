@@ -18,6 +18,7 @@ export const users = mysqlTable('users', {
   oauthId: varchar('oauth_id', { length: 128 }),
   avatar: varchar('avatar', { length: 16 }).notNull().default('U'),
   color: varchar('color', { length: 16 }).notNull().default('#6366F1'),
+  status: varchar('status', { length: 16 }).notNull().default('active'),
   createdAt: bigint('created_at', { mode: 'number' }).notNull()
 });
 
@@ -128,4 +129,10 @@ export const uploads = mysqlTable('uploads', {
   size: int('size').notNull(),
   storageUrl: text('storage_url').notNull(),
   createdAt: bigint('created_at', { mode: 'number' }).notNull()
+});
+
+export const systemSettings = mysqlTable('system_settings', {
+  key: varchar('setting_key', { length: 64 }).primaryKey(),
+  value: json('setting_value').$type<Record<string, unknown>>().notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull()
 });

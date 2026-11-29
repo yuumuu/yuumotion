@@ -2,8 +2,14 @@ import { Hono } from 'hono';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { boards, columns, cards, pages } from '../db/schema';
+import { getSystemConfig } from '../lib/systemSettings';
 
 export const publicShareRoutes = new Hono();
+
+publicShareRoutes.get('/system-config', async (c) => {
+  const config = await getSystemConfig();
+  return c.json(config);
+});
 
 publicShareRoutes.get('/share/:token', async (c) => {
   const token = c.req.param('token');

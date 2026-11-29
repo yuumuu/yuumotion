@@ -27,6 +27,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const apiClient = {
   health: () => request<{ ok: boolean; runtime: string }>('/health'),
+  systemConfig: () =>
+    request<{
+      broadcast: { enabled: boolean; message: string; tone: 'info' | 'warning' | 'success' };
+      featureFlags: {
+        focusTimer: boolean;
+        dailyHabits: boolean;
+        publicSharing: boolean;
+        docsToKanban: boolean;
+        registration: boolean;
+      };
+    }>('/public/system-config'),
 
   auth: {
     me: () => request<{ user: unknown }>('/auth/me'),
@@ -118,6 +129,17 @@ export const apiClient = {
       request<{
         counts: Record<string, number>;
         totalUploadBytes: number;
+        activeSharesCount: number;
+        priorityBreakdown: { urgent: number; high: number; medium: number; low: number };
+        roleBreakdown: { owner: number; admin: number; member: number; viewer: number };
+        activitySeries: Array<{
+          date: string;
+          label: string;
+          users: number;
+          cards: number;
+          pages: number;
+          activities: number;
+        }>;
         recentUsers: Record<string, unknown>[];
         recentActivities: Record<string, unknown>[];
       }>('/admin/overview'),
@@ -141,6 +163,62 @@ export const apiClient = {
       request<{ seeded: boolean; reason?: string; counts: Record<string, number> }>('/admin/seed', {
         method: 'POST',
         body: JSON.stringify({ force })
+      }),
+    createUser: (data: { name: string; email: string; password: string }) =>
+      request<{ ok: boolean; id: string; email: string; name: string }>('/admin/users', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      }),
+    setUserStatus: (id: string, status: 'active' | 'suspended') =>
+      request<{ ok: boolean; id: string; status: string }>(`/admin/users/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      }),
+    resetUserPassword: (id: string, password: string) =>
+      request<{ ok: boolean; id: string }>(`/admin/users/${encodeURIComponent(id)}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ password })
+      }),
+    listShares: () =>
+      request<{
+        shares: Array<{
+          id: string;
+          entityType: 'board' | 'page';
+          title: string;
+          workspaceId: string;
+          workspaceName: string;
+          shareToken: string;
+          updatedAt: number;
+        }>;
+      }>('/admin/shares'),
+    revokeShare: (entityType: 'board' | 'page', id: string) =>
+      request<{ ok: boolean }>(`/admin/shares/${entityType}/${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+      }),
+    getSettings: () =>
+      request<{
+        broadcast: { enabled: boolean; message: string; tone: 'info' | 'warning' | 'success' };
+        featureFlags: {
+          focusTimer: boolean;
+          dailyHabits: boolean;
+          publicSharing: boolean;
+          docsToKanban: boolean;
+          registration: boolean;
+        };
+      }>('/admin/settings'),
+    saveSettings: (payload: {
+      broadcast?: { enabled: boolean; message: string; tone: 'info' | 'warning' | 'success' };
+      featureFlags?: {
+        focusTimer: boolean;
+        dailyHabits: boolean;
+        publicSharing: boolean;
+        docsToKanban: boolean;
+        registration: boolean;
+      };
+    }) =>
+      request('/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify(payload)
       }),
     deleteRow: (table: string, id: string) =>
       request<{ ok: boolean; table: string; id: string }>(

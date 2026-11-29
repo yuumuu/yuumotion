@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { db } from '../db';
 import { users } from '../db/schema';
+import { getSystemConfig } from '../lib/systemSettings';
 import { requireAuth, SESSION_COOKIE_NAME, signSessionToken, AuthPayload, AppEnv, rateLimitAuth, isSystemAdminEmail } from '../middleware/auth';
 
 export const authRoutes = new Hono<AppEnv>();
@@ -20,6 +21,10 @@ const cookieOpts = {
 };
 
 authRoutes.post('/register', async (c) => {
+  const sysConfig = await getSystemConfig();
+  if (!sysConfig.featureFlags.registration) {
+    return c.json({ error: 'Pendaftaran akun baru sedang dinonaktifkan oleh administrator.' }, 403);
+  }
   const body = await c.req.json<{ name?: string; email?: string; password?: string }>();
   const name = (body.name || '').trim();
   const email = (body.email || '').trim().toLowerCase();
@@ -64,6 +69,9 @@ authRoutes.post('/login', async (c) => {
   if (!user || !user.passwordHash) {
     return c.json({ error: 'Email atau password salah.' }, 401);
   }
+  if (user.status === 'suspended') {
+    return c.json({ error: 'Akun Anda sedang dinonaktifkan oleh administrator.' }, 403);
+  }
 
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
@@ -96,6 +104,9 @@ authRoutes.get('/me', requireAuth, async (c) => {
   const found = await db.select().from(users).where(eq(users.id, auth.sub)).limit(1);
   const user = found[0];
   if (!user) return c.json({ error: 'User tidak ditemukan' }, 404);
+  if (user.status === 'suspended') {
+    return c.json({ error: 'Akun dinonaktifkan oleh administrator.' }, 403);
+  }
 
   return c.json({
     user: {
