@@ -438,7 +438,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
                                 ? [
                                   {
                                     id: 'page-move-root',
-                                    label: 'Pindahkan ke Root',
+                                    label: 'Jadikan Halaman Utama',
                                     icon: <ArrowUpLeft className="h-3.5 w-3.5" />,
                                     onClick: () => onMovePage(p.id, undefined)
                                   }

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Kanban,
   Users,
@@ -43,7 +43,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
             <span className="text-lg font-bold tracking-tight font-display">Yuumotion</span>
           </div>
           <p className="text-xs leading-relaxed text-white/85">
-            Ruang kerja hibrida open-source untuk ketenangan dokumen dan ketajaman alur tugas tim. Berlisensi Apache 2.0.
+            Catatan, tugas, dan jadwal dalam satu ruang kerja ringan yang bisa dipakai offline maupun online. Berlisensi Apache 2.0.
           </p>
           <div className="flex items-center gap-2.5 pt-1">
             {onEnterApp && (

@@ -1,4 +1,4 @@
-﻿import React, { Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { Kanban, Table as TableIcon, CalendarBlank, Clock } from '@phosphor-icons/react';
 import { INITIAL_BOARD } from '../../lib/constants';
 import { cn } from '../../lib/cn';
@@ -19,26 +19,26 @@ export const VIEW_STEPS: {
 }[] = [
   {
     id: 'board',
-    title: 'Kanban Board',
-    desc: 'Seret dan lepas kartu antar kolom, batas WIP, dan edit judul langsung di tempat.',
+    title: 'Papan Kanban',
+    desc: 'Pindahkan kartu tugas antar kolom, atur batas pekerjaan, dan ubah judul langsung di tempat.',
     icon: <Kanban className="w-4 h-4" />
   },
   {
     id: 'table',
-    title: 'Tabel Spreadsheet',
-    desc: 'Ubah status, prioritas, dan tenggat waktu tugas dalam tampilan baris terstruktur.',
+    title: 'Tampilan Tabel',
+    desc: 'Lihat dan ubah status, prioritas, serta tenggat waktu tugas dalam baris tabel yang rapi.',
     icon: <TableIcon className="w-4 h-4" />
   },
   {
     id: 'calendar',
     title: 'Kalender Bulanan',
-    desc: 'Seret kartu langsung antar tanggal dan pantau event multi-hari sekaligus.',
+    desc: 'Geser tugas antar tanggal dan pantau jadwal acara yang berlangsung lebih dari satu hari.',
     icon: <CalendarBlank className="w-4 h-4" />
   },
   {
     id: 'timeline',
-    title: 'Gantt Timeline',
-    desc: 'Geser jadwal atau tarik tepi bar timeline untuk menyesuaikan durasi pengerjaan.',
+    title: 'Jadwal Timeline',
+    desc: 'Geser batang jadwal atau tarik tepinya untuk mengubah durasi pengerjaan.',
     icon: <Clock className="w-4 h-4" />
   }
 ];
@@ -77,7 +77,7 @@ export const LandingViewsSection: React.FC<LandingViewsSectionProps> = ({
             <div className="space-y-5 lg:col-span-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="tabular-nums text-[11px] font-semibold uppercase tracking-wider text-project-solid">
-                  Progres Tampilan Â· 0{VIEW_STEPS.findIndex((s) => s.id === previewView) + 1} / 0{VIEW_STEPS.length}
+                  Tampilan · 0{VIEW_STEPS.findIndex((s) => s.id === previewView) + 1} / 0{VIEW_STEPS.length}
                 </span>
                 <span className="hidden lg:inline-block tabular-nums text-[11px] text-muted">
                   {Math.round(viewScrollProgress * 100)}%
@@ -86,10 +86,10 @@ export const LandingViewsSection: React.FC<LandingViewsSectionProps> = ({
 
               <div>
                 <h2 className="text-2xl font-bold tracking-tight font-display sm:text-4xl text-text">
-                  Satu Sumber Data, Empat Perspektif Nyata
+                  Satu Daftar Tugas, Empat Cara Melihatnya
                 </h2>
                 <p className="mt-2 text-xs sm:text-sm text-muted">
-                  Scroll atau klik tab untuk melihat perubahan tampilan langsung dari komponen aplikasi.
+                  Scroll atau klik tab di bawah untuk mencoba langsung tiap tampilan kerja.
                 </p>
               </div>
 

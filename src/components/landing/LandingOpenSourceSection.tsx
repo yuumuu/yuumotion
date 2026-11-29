@@ -1,4 +1,4 @@
-﻿import React, { Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { GithubLogo, ArrowUpRight } from '@phosphor-icons/react';
 import { GITHUB_REPO_URL } from './PublicFooter';
 
@@ -26,11 +26,11 @@ export const LandingOpenSourceSection: React.FC<LandingOpenSourceSectionProps> =
       <div data-reveal className="yuu-reveal relative z-10 px-4 mx-auto max-w-6xl sm:px-6">
         <div className="space-y-5 max-w-lg">
           <h2 className="text-3xl font-bold tracking-tight leading-tight font-display sm:text-5xl">
-            Arsitektur Terbuka,{' '}
-            <span className="font-serif italic font-normal text-blue-400">Siap Diperluas</span>
+            Kode Terbuka,{' '}
+            <span className="font-serif italic font-normal text-blue-400">Bebas Dikembangkan</span>
           </h2>
           <p className="text-xs leading-relaxed sm:text-sm text-slate-300">
-            Dibangun dalam satu repositori dengan frontend React + Vite dan backend Hono + Drizzle ORM untuk MySQL/TiDB di Wasmer Edge. Berlisensi Apache 2.0.
+            Dibangun dengan React + Vite dan server Hono untuk MySQL/TiDB di Wasmer Edge, berlisensi Apache 2.0.
           </p>
           <div className="pt-2">
             <a

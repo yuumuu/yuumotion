@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Kanban, FileText, ListBullets, Lightning, ShieldCheck } from '@phosphor-icons/react';
 
 export const LandingDocsSection: React.FC = () => {
@@ -21,18 +21,18 @@ export const LandingDocsSection: React.FC = () => {
             <div className="hidden sm:flex w-44 flex-col border-r border-white/10 bg-[#141720] p-3 shrink-0">
               <div className="text-[11px] font-bold text-white mb-3 truncate">Yuumotion Studio</div>
               <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Papan Sprint
+                Papan Kerja
               </div>
               <div className="rounded-lg px-2 py-1 text-[11px] text-slate-300 flex items-center gap-1.5 mb-3">
                 <Kanban className="w-3 h-3 text-slate-400" />
-                <span className="truncate">Roadmap Q4</span>
+                <span className="truncate">Rencana Bulan Ini</span>
               </div>
               <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                Dokumen &amp; PRD
+                Catatan &amp; Dokumen
               </div>
               <div className="rounded-lg bg-blue-600/20 border border-blue-500/40 px-2 py-1 text-[11px] font-semibold text-blue-300 flex items-center gap-1.5">
                 <FileText className="w-3 h-3 shrink-0" />
-                <span className="truncate">Arsitektur v2</span>
+                <span className="truncate">Catatan Rapat</span>
               </div>
             </div>
 
@@ -57,29 +57,29 @@ export const LandingDocsSection: React.FC = () => {
                         📝
                       </span>
                       <span className="text-base sm:text-lg font-bold text-white truncate font-display">
-                        Arsitektur Ruang Kerja
+                        Rencana Kerja Tim
                       </span>
                     </div>
-                    <span className="text-[10px] font-medium text-blue-400 shrink-0">✓ Tersimpan</span>
+                    <span className="text-[10px] font-medium text-blue-400 shrink-0">✓ Auto-save</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pb-1">
-                    {['Meeting Notes', 'PRD', 'Roadmap'].map((t) => (
+                    {['Catatan Rapat', 'Rencana Proyek', 'Target'].map((t) => (
                       <span key={t} className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-300">
                         {t}
                       </span>
                     ))}
                   </div>
                   <div className="space-y-2.5 text-xs text-slate-300 leading-relaxed">
-                    <div className="text-sm font-bold text-white font-display">1. Ringkasan Sistem</div>
+                    <div className="text-sm font-bold text-white font-display">1. Ringkasan Mingguan</div>
                     <p className="text-slate-400">
-                      Ketik perintah slash <span className="font-mono text-blue-400">/image</span> atau{' '}
-                      <span className="font-mono text-blue-400">/code</span> untuk menyisipkan blok terstruktur secara instan.
+                      Ketik <span className="font-mono text-blue-400">/gambar</span> atau{' '}
+                      <span className="font-mono text-blue-400">/tabel</span> untuk menyisipkan media dan daftar rapi dalam hitungan detik.
                     </p>
                     <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-3 text-[11px] text-blue-200">
-                      TipTap terhubung langsung dengan tombol Export Markdown (.md).
+                      Semua perubahan tersimpan otomatis dan dapat diekspor ke file Markdown.
                     </div>
-                    <div className="rounded-xl border border-white/10 bg-[#141720] p-3 font-mono text-[10px] text-slate-300">
-                      BroadcastChannel (0ms) + Hono SSE Realtime
+                    <div className="rounded-xl border border-white/10 bg-[#141720] p-3 text-[10px] text-slate-300">
+                      Tersimpan di perangkat dan langsung sinkron antar tab browser.
                     </div>
                   </div>
                 </div>
@@ -91,8 +91,8 @@ export const LandingDocsSection: React.FC = () => {
                   </div>
                   <div className="space-y-1.5 text-[10px]">
                     <div className="font-semibold text-white truncate">1. Ringkasan</div>
-                    <div className="pl-2 truncate text-slate-400">2. Skema DB</div>
-                    <div className="pl-2 truncate text-slate-400">3. RBAC Policy</div>
+                    <div className="pl-2 truncate text-slate-400">2. Pembagian Tugas</div>
+                    <div className="pl-2 truncate text-slate-400">3. Jadwal Rilis</div>
                   </div>
                 </div>
               </div>
@@ -102,30 +102,30 @@ export const LandingDocsSection: React.FC = () => {
 
         <div className="space-y-5 lg:col-span-4 lg:order-2">
           <h2 className="text-3xl font-bold tracking-tight leading-tight font-display sm:text-4xl">
-            Tulis Spesifikasi,{' '}
-            <span className="font-serif italic font-normal text-blue-400">Simpan Otomatis</span> di Perangkat.
+            Tulis Catatan dan Rencana,{' '}
+            <span className="font-serif italic font-normal text-blue-400">Tersimpan Otomatis</span>
           </h2>
           <p className="text-xs leading-relaxed sm:text-sm text-slate-300">
-            Editor TipTap dengan perintah slash (/), daftar isi sticky otomatis, export Markdown (.md), serta sinkronisasi 0ms antar tab dan RBAC Owner hingga Viewer.
+            Ketik / untuk menambahkan tabel, daftar periksa, gambar, atau kotak catatan. Setiap halaman dilengkapi daftar isi otomatis, riwayat versi, komentar, dan tautan publik.
           </p>
 
           <div className="grid grid-cols-2 gap-4 pt-3 border-t border-white/10">
             <div>
               <div className="flex gap-2 items-center mb-1 text-xs font-bold text-white">
                 <Lightning className="w-4 h-4 text-blue-400" />
-                <span>0ms Local Sync</span>
+                <span>Cepat &amp; Bisa Offline</span>
               </div>
               <p className="text-[11px] text-slate-400">
-                BroadcastChannel lokal plus SSE stream saat terhubung ke server.
+                Tetap lancar dipakai tanpa koneksi, lalu otomatis sinkron saat terhubung.
               </p>
             </div>
             <div>
               <div className="flex gap-2 items-center mb-1 text-xs font-bold text-white">
                 <ShieldCheck className="w-4 h-4 text-blue-400" />
-                <span>RBAC Guardrails</span>
+                <span>Kontrol Akses Jelas</span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Role Viewer terkunci read-only baik di kanvas dokumen maupun papan.
+                Atur siapa yang boleh mengedit dan siapa yang hanya bisa membaca.
               </p>
             </div>
           </div>

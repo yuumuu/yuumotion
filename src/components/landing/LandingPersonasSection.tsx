@@ -91,19 +91,19 @@ export const LandingPersonasSection: React.FC<LandingPersonasSectionProps> = ({
       <div data-reveal className="yuu-reveal px-4 mx-auto max-w-6xl sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-2xl font-bold tracking-tight font-display text-text sm:text-4xl text-balance">
-            Ruang Kerja Andal untuk{' '}
-            <span className="font-serif italic font-normal text-project-solid">Semua Skala Tim</span>
+            Cocok untuk Pribadi, Belajar,{' '}
+            <span className="font-serif italic font-normal text-project-solid">hingga Kerja Tim</span>
           </h2>
           <p className="mt-3 text-xs sm:text-sm text-muted">
-            Pilih mode kerja sesuai kebutuhan tanpa kehilangan kecepatan akses lokal maupun kolaborasi.
+            Pakai sendiri secara gratis di browser, atau undang rekan untuk berkolaborasi dalam satu ruang kerja.
           </p>
 
           <div className="inline-flex p-1 mt-6 rounded-xl border border-border bg-surface shadow-2xs">
             {(
               [
-                { id: 'personal', label: 'Kreator Mandiri' },
-                { id: 'product', label: 'Tim Produk' },
-                { id: 'engineering', label: 'Engineering' }
+                { id: 'personal', label: 'Pribadi & Pelajar' },
+                { id: 'product', label: 'Tim & Bisnis' },
+                { id: 'engineering', label: 'Kreator & Freelancer' }
               ] as const
             ).map((t) => (
               <button
@@ -128,23 +128,23 @@ export const LandingPersonasSection: React.FC<LandingPersonasSectionProps> = ({
             {
               id: 'personal' as PersonaTab,
               icon: <Compass className="w-5 h-5" />,
-              title: 'Kreator & Freelancer',
-              desc: 'Kelola proyek klien, catatan ide, dan tenggat waktu dalam satu papan lokal tanpa ketergantungan koneksi.',
-              cta: 'Mulai Mandiri'
+              title: 'Pribadi & Pelajar',
+              desc: 'Catat materi kuliah, daftar tugas, atau target harian dengan cepat tanpa perlu login.',
+              cta: 'Coba Langsung'
             },
             {
               id: 'product' as PersonaTab,
               icon: <Kanban className="w-5 h-5" />,
-              title: 'Tim Produk & Desain',
-              desc: 'Gabungkan spesifikasi PRD TipTap dengan alur sprint Kanban. Beralih ke Kalender atau Gantt Timeline seketika.',
-              cta: 'Buka Workspace Tim'
+              title: 'Tim & Bisnis',
+              desc: 'Satukan catatan rapat, pembagian tugas di papan Kanban, dan jadwal tenggat di kalender tim.',
+              cta: 'Buat Ruang Tim'
             },
             {
               id: 'engineering' as PersonaTab,
               icon: <Code className="w-5 h-5" />,
-              title: 'Tim Engineering',
-              desc: 'Blok kode terstruktur, skema Drizzle MySQL/TiDB, serta backend Hono yang siap dijalankan di Wasmer Edge.',
-              cta: 'Lihat Arsitektur'
+              title: 'Kreator & Freelancer',
+              desc: 'Pantau proyek klien, simpan draf tulisan, dan bagikan progres ke klien lewat tautan baca-saja.',
+              cta: 'Mulai Proyek'
             }
           ].map((card) => {
             const isSelected = personaTab === card.id;

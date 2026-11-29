@@ -110,7 +110,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       TaskList,
       TaskItem.configure({ nested: true }),
       Placeholder.configure({
-        placeholder: "Ketik '/' untuk perintah blok Notion-style atau mulai menulis..."
+        placeholder: "Ketik '/' untuk sisipkan blok, tabel, atau media..."
       }),
       ResizableImageExtension,
       Table.configure({ resizable: true }),
