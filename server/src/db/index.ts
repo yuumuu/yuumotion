@@ -1,5 +1,7 @@
 import mysql from 'mysql2/promise';
 import { drizzle } from 'drizzle-orm/mysql2';
+import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
 import * as schema from './schema';
 
 function buildConnectionConfig(): mysql.PoolOptions {
@@ -147,9 +149,37 @@ const SCHEMA_STATEMENTS = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
 ];
 
+export async function ensureAdminAccount(): Promise<void> {
+  const email = (process.env.ADMIN_SEED_EMAIL || '').trim().toLowerCase();
+  const password = (process.env.ADMIN_SEED_PASSWORD || '').trim();
+  if (!email || !password) return;
+
+  const existing = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
+  if (existing[0]) {
+    if (!existing[0].passwordHash) {
+      const passwordHash = await bcrypt.hash(password, 10);
+      await db.update(schema.users).set({ passwordHash }).where(eq(schema.users.id, existing[0].id));
+    }
+    return;
+  }
+
+  const name = (process.env.ADMIN_SEED_NAME || 'Yuumotion Admin').trim();
+  const passwordHash = await bcrypt.hash(password, 10);
+  await db.insert(schema.users).values({
+    id: `usr-admin-${crypto.randomUUID().slice(0, 8)}`,
+    name,
+    email,
+    passwordHash,
+    avatar: name.charAt(0).toUpperCase(),
+    color: '#6366F1',
+    createdAt: Date.now()
+  });
+}
+
 export async function ensureSchema(): Promise<void> {
   if (!process.env.DATABASE_URL && !process.env.DB_HOST) return;
   for (const sql of SCHEMA_STATEMENTS) {
     await pool.query(sql);
   }
+  await ensureAdminAccount();
 }

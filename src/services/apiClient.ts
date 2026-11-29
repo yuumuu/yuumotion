@@ -96,5 +96,51 @@ export const apiClient = {
         { method: 'POST', body: form }
       );
     }
+  },
+
+  admin: {
+    session: () =>
+      request<{
+        authorized: boolean;
+        configured: boolean;
+        mode: 'email' | 'key' | 'unconfigured';
+        email?: string;
+        hasKey: boolean;
+        hasEmails: boolean;
+      }>('/admin/session'),
+    unlock: (key: string) =>
+      request<{ ok: boolean; mode: string }>('/admin/unlock', {
+        method: 'POST',
+        body: JSON.stringify({ key })
+      }),
+    lock: () => request<{ ok: boolean }>('/admin/lock', { method: 'POST' }),
+    overview: () =>
+      request<{
+        counts: Record<string, number>;
+        totalUploadBytes: number;
+        recentUsers: Record<string, unknown>[];
+        recentActivities: Record<string, unknown>[];
+      }>('/admin/overview'),
+    listTable: (table: string, params?: { q?: string; limit?: number; offset?: number }) => {
+      const sp = new URLSearchParams();
+      if (params?.q) sp.set('q', params.q);
+      if (params?.limit) sp.set('limit', String(params.limit));
+      if (params?.offset !== undefined) sp.set('offset', String(params.offset));
+      const qs = sp.toString();
+      return request<{
+        table: string;
+        total: number;
+        limit: number;
+        offset: number;
+        rows: Record<string, unknown>[];
+      }>(`/admin/data/${encodeURIComponent(table)}${qs ? `?${qs}` : ''}`);
+    },
+    exportAll: () =>
+      request<{ exportedAt: string; tables: Record<string, Record<string, unknown>[]> }>('/admin/export'),
+    deleteRow: (table: string, id: string) =>
+      request<{ ok: boolean; table: string; id: string }>(
+        `/admin/data/${encodeURIComponent(table)}/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      )
   }
 };

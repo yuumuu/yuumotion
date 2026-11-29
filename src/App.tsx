@@ -57,6 +57,7 @@ const WorkspaceOverview = React.lazy(() => import('./components/workspace/Worksp
 const CardDetailModal = React.lazy(() => import('./components/card/CardDetailModal').then((m) => ({ default: m.CardDetailModal })));
 const GuestMigrationModal = React.lazy(() => import('./components/modals/GuestMigrationModal').then((m) => ({ default: m.GuestMigrationModal })));
 const PublicPageShareView = React.lazy(() => import('./components/docs/PublicPageShareView').then((m) => ({ default: m.PublicPageShareView })));
+const AdminPage = React.lazy(() => import('./components/admin/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 export const App: React.FC = () => {
   const [appRoute, setAppRoute] = useState<AppRoute>(() => resolveRouteWithAuthGuard());
@@ -448,6 +449,19 @@ export const App: React.FC = () => {
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (appRoute === 'admin') {
+    return (
+      <Suspense fallback={<LoadingScreen label="Memuat Konsol Admin..." />}>
+        <SeoHead title="Admin Console - Yuumotion" canonicalPath="/admin" noIndex />
+        <AdminPage
+          onNavigateApp={() => goToRoute(hasActiveSession() ? 'app' : 'auth')}
+          onNavigateAuth={() => goToRoute('auth')}
+          onNavigateLanding={() => goToRoute('landing')}
+        />
+      </Suspense>
     );
   }
 

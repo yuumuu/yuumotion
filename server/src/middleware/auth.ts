@@ -17,6 +17,89 @@ const getJwtSecret = () => {
 };
 
 export const SESSION_COOKIE_NAME = 'yuumotion_session';
+export const ADMIN_SESSION_COOKIE_NAME = 'yuumotion_admin_session';
+
+export function getConfiguredAdminEmails(): string[] {
+  const list = (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const seedEmail = (process.env.ADMIN_SEED_EMAIL || '').trim().toLowerCase();
+  if (seedEmail && !list.includes(seedEmail)) {
+    list.push(seedEmail);
+  }
+  return list;
+}
+
+export async function signAdminSessionToken(): Promise<string> {
+  return new SignJWT({ role: 'system_admin' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('24h')
+    .sign(getJwtSecret());
+}
+
+export async function resolveSystemAdminAccess(c: Context): Promise<{
+  authorized: boolean;
+  configured: boolean;
+  mode: 'email' | 'key' | 'unconfigured';
+  email?: string;
+}> {
+  const adminEmails = getConfiguredAdminEmails();
+  const hasKey = Boolean(process.env.ADMIN_KEY && process.env.ADMIN_KEY.trim().length > 0);
+  const configured = adminEmails.length > 0 || hasKey;
+
+  if (!configured) {
+    return { authorized: false, configured: false, mode: 'unconfigured' };
+  }
+
+  // Cek sesi admin key terlebih dahulu
+  const adminToken = getCookie(c, ADMIN_SESSION_COOKIE_NAME);
+  if (adminToken && hasKey) {
+    try {
+      const { payload } = await jwtVerify(adminToken, getJwtSecret());
+      if (payload.role === 'system_admin') {
+        return { authorized: true, configured: true, mode: 'key' };
+      }
+    } catch {
+      // Lanjut cek sesi user biasa jika token admin kadaluarsa
+    }
+  }
+
+  // Cek sesi user login yang email-nya terdaftar di ADMIN_EMAILS
+  const userToken = getCookie(c, SESSION_COOKIE_NAME);
+  if (userToken && adminEmails.length > 0) {
+    try {
+      const { payload } = await jwtVerify(userToken, getJwtSecret());
+      const email = String(payload.email || '').trim().toLowerCase();
+      if (email && adminEmails.includes(email)) {
+        return { authorized: true, configured: true, mode: 'email', email };
+      }
+    } catch {
+      // Abaikan jika sesi user tidak valid
+    }
+  }
+
+  return {
+    authorized: false,
+    configured: true,
+    mode: hasKey ? 'key' : 'email'
+  };
+}
+
+export async function requireSystemAdmin(c: Context, next: Next) {
+  const access = await resolveSystemAdminAccess(c);
+  if (!access.configured) {
+    return c.json(
+      { error: 'Akses admin belum dikonfigurasi. Atur ADMIN_EMAILS atau ADMIN_KEY di environment server.' },
+      503
+    );
+  }
+  if (!access.authorized) {
+    return c.json({ error: 'Forbidden: hanya System Admin yang dapat mengakses endpoint ini.' }, 403);
+  }
+  await next();
+}
 
 export interface AuthPayload {
   sub: string;

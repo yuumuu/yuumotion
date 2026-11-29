@@ -228,7 +228,7 @@ export async function loginWithSupabaseAuth(email: string, password: string):Pro
   }
 }
 
-export type AppRoute = 'app' | 'landing' | 'auth';
+export type AppRoute = 'app' | 'landing' | 'auth' | 'admin';
 const SESSION_ACTIVE_KEY = 'yuumotion_session_active';
 
 export function hasActiveSession(): boolean {
@@ -272,6 +272,12 @@ export function resolveRouteWithAuthGuard(): AppRoute {
 
   if (candidate.startsWith('share/')) {
     return isAuthed ? 'app' : 'landing';
+  }
+  if (candidate === 'admin') {
+    if (window.location.pathname !== '/admin' || window.location.hash) {
+      window.history.replaceState(null, '', '/admin');
+    }
+    return 'admin';
   }
   if (candidate === 'auth') {
     if (window.location.pathname !== '/auth' || window.location.hash) {
