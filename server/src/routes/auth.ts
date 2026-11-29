@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { db } from '../db';
 import { users } from '../db/schema';
-import { requireAuth, SESSION_COOKIE_NAME, signSessionToken, AuthPayload, AppEnv, rateLimitAuth } from '../middleware/auth';
+import { requireAuth, SESSION_COOKIE_NAME, signSessionToken, AuthPayload, AppEnv, rateLimitAuth, isSystemAdminEmail } from '../middleware/auth';
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -80,7 +80,8 @@ authRoutes.post('/login', async (c) => {
       email: user.email,
       avatar: user.avatar,
       color: user.color,
-      isCloudAuth: true
+      isCloudAuth: true,
+      isSystemAdmin: isSystemAdminEmail(user.email)
     }
   });
 });
@@ -103,7 +104,8 @@ authRoutes.get('/me', requireAuth, async (c) => {
       email: user.email,
       avatar: user.avatar,
       color: user.color,
-      isCloudAuth: true
+      isCloudAuth: true,
+      isSystemAdmin: isSystemAdminEmail(user.email)
     }
   });
 });

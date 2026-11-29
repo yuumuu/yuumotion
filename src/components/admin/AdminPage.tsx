@@ -145,6 +145,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [inspectRow, setInspectRow] = useState<Record<string, unknown> | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const [localStorageRows, setLocalStorageRows] = useState<Record<string, unknown>[]>([]);
 
   const PAGE_LIMIT = 50;
@@ -280,6 +281,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       setDataError(err instanceof ApiError ? err.message : 'Gagal mengekspor data.');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleSeedDemo = async () => {
+    setSeeding(true);
+    setDataError(null);
+    try {
+      await apiClient.admin.seedDemo(true);
+      await loadActiveTabData();
+    } catch (err) {
+      setDataError(err instanceof ApiError ? err.message : 'Gagal menjalankan seeder demo.');
+    } finally {
+      setSeeding(false);
     }
   };
 
@@ -477,6 +491,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 >
                   <ArrowsClockwise size={14} />
                   Refresh
+                </button>
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={() => void handleSeedDemo()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs font-medium text-text hover:bg-project-accent/40 disabled:opacity-60 cursor-pointer"
+                >
+                  <Database size={14} />
+                  {seeding ? 'Mengisi...' : 'Seed Data'}
                 </button>
                 <button
                   type="button"

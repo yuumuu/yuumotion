@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import * as schema from './schema';
+import { seedDatabase } from './seed';
 
 function buildConnectionConfig(): mysql.PoolOptions {
   const databaseUrl = process.env.DATABASE_URL;
@@ -182,4 +183,5 @@ export async function ensureSchema(): Promise<void> {
     await pool.query(sql);
   }
   await ensureAdminAccount();
+  await seedDatabase();
 }

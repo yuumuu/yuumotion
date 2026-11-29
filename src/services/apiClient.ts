@@ -137,6 +137,11 @@ export const apiClient = {
     },
     exportAll: () =>
       request<{ exportedAt: string; tables: Record<string, Record<string, unknown>[]> }>('/admin/export'),
+    seedDemo: (force = true) =>
+      request<{ seeded: boolean; reason?: string; counts: Record<string, number> }>('/admin/seed', {
+        method: 'POST',
+        body: JSON.stringify({ force })
+      }),
     deleteRow: (table: string, id: string) =>
       request<{ ok: boolean; table: string; id: string }>(
         `/admin/data/${encodeURIComponent(table)}/${encodeURIComponent(id)}`,

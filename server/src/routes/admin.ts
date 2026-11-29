@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { setCookie, deleteCookie } from 'hono/cookie';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db';
+import { seedDatabase } from '../db/seed';
 import {
   users,
   workspaces,
@@ -187,6 +188,12 @@ adminRoutes.get('/data/:table', async (c) => {
     offset,
     rows: filtered.slice(offset, offset + limit)
   });
+});
+
+adminRoutes.post('/seed', async (c) => {
+  const body = await c.req.json<{ force?: boolean }>().catch(() => ({ force: false }));
+  const result = await seedDatabase({ force: body.force ?? true });
+  return c.json(result);
 });
 
 adminRoutes.get('/export', async (c) => {

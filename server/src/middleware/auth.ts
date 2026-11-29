@@ -3,7 +3,7 @@ import { getCookie } from 'hono/cookie';
 import { jwtVerify, SignJWT } from 'jose';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
-import { workspaceMembers } from '../db/schema';
+import { users, workspaceMembers } from '../db/schema';
 
 const getJwtSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -146,6 +146,22 @@ const ROLE_WEIGHT: Record<string, number> = {
   owner: 4
 };
 
+export function isSystemAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return getConfiguredAdminEmails().includes(email.trim().toLowerCase());
+}
+
+export async function isSystemAdminUserId(userId: string): Promise<boolean> {
+  const adminEmails = getConfiguredAdminEmails();
+  if (adminEmails.length === 0) return false;
+  const rows = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return isSystemAdminEmail(rows[0]?.email);
+}
+
 export async function checkWorkspaceRole(
   userId: string,
   workspaceId: string,
@@ -158,8 +174,15 @@ export async function checkWorkspaceRole(
     .limit(1);
 
   const member = rows[0];
-  if (!member) return false;
-  return (ROLE_WEIGHT[member.role] || 0) >= ROLE_WEIGHT[minRole];
+  if (member) {
+    return (ROLE_WEIGHT[member.role] || 0) >= ROLE_WEIGHT[minRole];
+  }
+
+  // System Admin Yuumotion dapat masuk & melihat workspace manapun (mode viewer), bukan owner/admin workspace
+  if (minRole === 'viewer') {
+    return isSystemAdminUserId(userId);
+  }
+  return false;
 }
 
 const rateHits = new Map<string, number[]>();
