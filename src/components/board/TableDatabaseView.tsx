@@ -193,7 +193,7 @@ export const TableDatabaseView: React.FC<TableDatabaseViewProps> = ({
         <div className="flex items-center gap-2">
           <TableIcon className="h-4 w-4 text-project-accent" />
           <h2 className="font-display text-base font-bold text-text">
-            Database Spreadsheet
+            Tampilan Tabel
           </h2>
           <Badge variant="neutral">{sortedCards.length} data kartu</Badge>
         </div>

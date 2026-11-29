@@ -58,6 +58,7 @@ export interface Card {
   checklistGroups?: ChecklistGroup[];
   attachments: CardAttachment[];
   activities?: CardActivity[];
+  focusMinutes?: number;
   autoMoveDone?: boolean;
   order: number;
   updatedAt: number;

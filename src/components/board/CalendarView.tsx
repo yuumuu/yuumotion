@@ -3,6 +3,7 @@ import { Board, Card } from '../../types/board';
 import { CaretLeft, CaretRight, CalendarBlank as CalendarIcon } from '@phosphor-icons/react';
 import { TAG_COLORS } from '../../lib/constants';
 import { Button, ConfirmDialog, toast } from '../ui';
+import { DailyHabitStrip } from './DailyHabitStrip';
 import { cn } from '../../lib/cn';
 
 interface CalendarViewProps {
@@ -127,6 +128,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <span>Klik tanggal untuk buat kartu, atau seret event ke hari lain</span>
         </div>
       </div>
+
+      {!readOnly && <DailyHabitStrip />}
 
       <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-border">
         <div className="grid grid-cols-7 gap-px text-center text-xs font-semibold uppercase tracking-wider text-muted shrink-0">

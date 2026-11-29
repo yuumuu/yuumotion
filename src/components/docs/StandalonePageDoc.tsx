@@ -24,7 +24,9 @@ import {
   ChatCircleText,
   Globe,
   DotsThree,
-  TextAa
+  TextAa,
+  Kanban,
+  ChartBar
 } from '@phosphor-icons/react';
 import { cn } from '../../lib/cn';
 import { Button, toast } from '../ui';
@@ -38,6 +40,7 @@ interface StandalonePageDocProps {
   currentUser?: { id: string; name: string; avatar?: string };
   onUpdatePage: (updated: NotionPage) => void;
   onSelectPage?: (pageId: string) => void;
+  onCreateCardsFromChecklist?: (titles: string[]) => void;
 }
 
 const PRESET_ICONS = [
@@ -67,8 +70,8 @@ const DOC_TEMPLATES = [
     html: '<h1>Agenda Rapat</h1><p>Pembahasan progres sprint, sinkronisasi edge wasmer, dan blocker.</p><h2>Poin Keputusan</h2><ul><li>Arsitektur offline-first diprioritaskan.</li><li>Sinkronisasi multi-user via realtime broadcast.</li></ul>'
   },
   {
-    name: 'Product Specs (PRD)',
-    title: 'Product Requirement Document',
+    name: 'Rencana Proyek',
+    title: 'Rencana Proyek Baru',
     html: '<h1>1. Latar Belakang</h1><p>Pengguna membutuhkan aplikasi manajemen kartu dan dokumen yang cepat tanpa vendor lock-in berbayar.</p><h2>2. Sasaran Pengguna</h2><p>Tim pengembang, kreator, dan manajer proyek independen.</p>'
   },
   {
@@ -85,7 +88,8 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
   currentUserRole,
   currentUser,
   onUpdatePage,
-  onSelectPage
+  onSelectPage,
+  onCreateCardsFromChecklist
 }) => {
   const { preferences, updatePreferences } = usePreferences();
   const [title, setTitle] = useState(page.title);
@@ -481,6 +485,62 @@ export const StandalonePageDoc: React.FC<StandalonePageDocProps> = ({
                       <DownloadSimple className="h-3.5 w-3.5 text-muted" />
                       <span>Export Markdown (.md)</span>
                     </button>
+
+                    {canEdit && (
+                      <div className="my-1 border-t border-border pt-1 space-y-0.5">
+                        {onCreateCardsFromChecklist && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMoreMenu(false);
+                              const doc = new DOMParser().parseFromString(page.contentHtml || '', 'text/html');
+                              const unchecked = Array.from(
+                                doc.querySelectorAll('ul[data-type="taskList"] li[data-checked="false"] > div')
+                              )
+                                .map((el) => (el.textContent || '').trim())
+                                .filter(Boolean);
+                              if (unchecked.length === 0) {
+                                toast.info('Tidak ada item checklist yang belum selesai.');
+                                return;
+                              }
+                              onCreateCardsFromChecklist(unchecked);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                          >
+                            <Kanban className="h-3.5 w-3.5 text-project-solid" />
+                            <span>Kirim Checklist ke Papan</span>
+                          </button>
+                        )}
+                        {boards.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMoreMenu(false);
+                              const b = boards[0];
+                              const cards = Object.values(b.cards || {});
+                              const doneCols = new Set(
+                                b.columns
+                                  .filter((c) => {
+                                    const t = c.title.toLowerCase();
+                                    return t.includes('done') || t.includes('selesai') || t.includes('completed');
+                                  })
+                                  .map((c) => c.id)
+                              );
+                              const doneCount = cards.filter((c) => doneCols.has(c.columnId)).length;
+                              const urgentCount = cards.filter((c) => c.priority === 'urgent').length;
+                              const summaryHtml = `<div data-type="callout" data-callout-type="info" data-icon="📊"><p><strong>Ringkasan Papan (${b.title}):</strong> ${doneCount}/${cards.length} tugas selesai · ${urgentCount} prioritas urgent.</p></div>`;
+                              syncChanges({ contentHtml: `${page.contentHtml || ''}${summaryHtml}` });
+                              setDocEpoch((n) => n + 1);
+                              toast.success('Ringkasan progres papan disisipkan.');
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-text hover:bg-hover cursor-pointer"
+                          >
+                            <ChartBar className="h-3.5 w-3.5 text-project-solid" />
+                            <span>Sisipkan Ringkasan Papan</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

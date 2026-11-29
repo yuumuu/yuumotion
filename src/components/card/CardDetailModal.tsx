@@ -25,7 +25,8 @@ import {
   ArrowsOut,
   Square,
   SidebarSimple,
-  ArrowLeftIcon
+  ArrowLeftIcon,
+  Timer
 } from '@phosphor-icons/react';
 import { usePreferences } from '../../context/PreferencesContext';
 import { CardOpenMode } from '../../types/preferences';
@@ -41,6 +42,7 @@ interface CardDetailModalProps {
   onDelete: (cardId: string) => void;
   onConvertChecklistToCard?: (sourceCardId: string, item: ChecklistItem) => void;
   onMentionUser?: (member: WorkspaceMember, card: Card, commentText: string) => void;
+  onStartFocus?: (title: string) => void;
 }
 
 export const CardDetailModal: React.FC<CardDetailModalProps> = ({
@@ -52,7 +54,8 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
   onUpdate,
   onDelete,
   onConvertChecklistToCard,
-  onMentionUser
+  onMentionUser,
+  onStartFocus
 }) => {
   const { preferences } = usePreferences();
   const [openMode, setOpenMode] = useState<CardOpenMode>(preferences.cardOpenMode || 'drawer');
@@ -185,14 +188,27 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
 
       {/* Title & Metadata Topbar */}
       <div>
-        <div className="flex gap-2 items-center mb-2">
-          <span className="tabular-nums text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
-            {formattedCode}
-          </span>
-          <span className="text-xs text-muted">di kolom</span>
-          <span className="text-xs font-medium text-text">
-            {columns.find((c) => c.id === columnId)?.title || 'Papan'}
-          </span>
+        <div className="flex flex-wrap gap-2 items-center justify-between mb-2">
+          <div className="flex gap-2 items-center">
+            <span className="tabular-nums text-xs font-semibold text-project-accent bg-project-soft px-2 py-0.5 rounded-md">
+              {formattedCode}
+            </span>
+            <span className="text-xs text-muted">di kolom</span>
+            <span className="text-xs font-medium text-text">
+              {columns.find((c) => c.id === columnId)?.title || 'Papan'}
+            </span>
+          </div>
+          {onStartFocus && (
+            <button
+              type="button"
+              onClick={() => onStartFocus(title || card.title)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bar/70 px-2.5 py-1 text-[11px] font-medium text-text hover:border-project-ring hover:text-project-solid transition-colors cursor-pointer"
+              title="Mulai Timer Fokus 25 menit untuk tugas ini"
+            >
+              <Timer className="h-3.5 w-3.5 text-project-solid" />
+              <span>Mulai Fokus (25m)</span>
+            </button>
+          )}
         </div>
 
         <input

@@ -67,6 +67,7 @@ export const App: React.FC = () => {
   const [isQuickTaskPromptOpen, setIsQuickTaskPromptOpen] = useState(false);
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<{ title: string; nonce: number } | null>(null);
   const [selectedProfileMember, setSelectedProfileMember] = useState<ProfileDetailTarget | null>(null);
   const [entitySettings, setEntitySettings] = useState<{ open: boolean; type: 'workspace' | 'board' }>({
     open: false,
@@ -618,6 +619,7 @@ export const App: React.FC = () => {
           onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onSelectNotification={handleSelectNotification}
+          focusTarget={focusTarget}
         />
 
         {/* Split-View Container for Main Canvas & Push Inspector */}
@@ -674,6 +676,11 @@ export const App: React.FC = () => {
                   }}
                   onUpdatePage={handleUpdatePage}
                   onSelectPage={(pageId) => setActiveTarget({ type: 'page', id: pageId })}
+                  onCreateCardsFromChecklist={(titles) => {
+                    const targetCol = activeBoard.columns[0];
+                    if (!targetCol) return;
+                    titles.forEach((t) => handleAddCard(targetCol.id, t));
+                  }}
                 />
               </Suspense>
             ) : (
@@ -768,6 +775,7 @@ export const App: React.FC = () => {
                 allCards={Object.values(activeBoard.cards)}
                 members={activeWorkspace?.members || []}
                 onClose={() => setSelectedCardId(null)}
+                onStartFocus={(title) => setFocusTarget({ title, nonce: Date.now() })}
                 onUpdate={handleUpdateCard}
                 onDelete={handleDeleteCard}
                 onConvertChecklistToCard={handleConvertChecklistToCard}

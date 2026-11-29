@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import { Kbd } from '../ui';
 import { SettingsTab } from '../settings/SettingsHubModal';
+import { FocusTimerWidget } from './FocusTimerWidget';
 
 interface HeaderProps {
   board?: Board;
@@ -41,6 +42,7 @@ interface HeaderProps {
   onMarkNotificationRead?: (id: string) => void;
   onMarkAllNotificationsRead?: () => void;
   onSelectNotification?: (item: NotificationItem) => void;
+  focusTarget?: { title: string; nonce: number } | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -64,7 +66,8 @@ export const Header: React.FC<HeaderProps> = ({
   notifications = [],
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
-  onSelectNotification
+  onSelectNotification,
+  focusTarget
 }) => {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 56, right: 16 });
@@ -169,6 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Bagikan</span>
           </button>
         )}
+        <FocusTimerWidget externalTarget={focusTarget} />
         {onlineUsers.length > 0 && (
           <div className="hidden sm:flex items-center -space-x-1.5 mr-0.5">
             {onlineUsers.slice(0, 4).map((u) => (
